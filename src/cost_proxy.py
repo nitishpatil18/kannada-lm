@@ -103,6 +103,6 @@ for kind in ["original", "extended"]:
         )
     print()
 
-record = {"type": "cost_proxy", "note": "corrects the earlier cost_proxy record: the safetensors total counted the tied lm_head twice for qwen3, nonemb is now summed from tensor shapes", "formula": "2 x (nonemb + vocab_rows x hidden) x tokens_per_word", "rows": [{k: (round(v, 4) if isinstance(v, float) else v) for k, v in r.items()} for r in rows]}
+record = {"type": "cost_proxy", "note": "corrects the earlier cost_proxy record: the safetensors total counted the tied lm_head twice for qwen3, nonemb is now summed from tensor shapes", "note": "corrects the earlier cost_proxy record: the safetensors total counted the tied lm_head twice for qwen3, nonemb is now summed from tensor shapes", "formula": "2 x (nonemb + vocab_rows x hidden) x tokens_per_word", "rows": [{k: (round(v, 4) if isinstance(v, float) else v) for k, v in r.items()} for r in rows]}
 with open("results/runs.jsonl", "a", encoding="utf-8") as f:
     f.write(json.dumps(record) + "\n")
