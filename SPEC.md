@@ -25,3 +25,5 @@ model, tokenizer_revision, dataset_version, hardware, precision, train_tokens, t
 
 ## decisions
 - 2026-12-18 gate 2 PASS: standalone mark_aware 64k bpe gets 1.7638 tok/word vs threshold 2.3496 (best baseline sarvam-1 2.7642). caveats: wikipedia only, kannada-only vocab, so this is an upper bound
+
+- 2026-12-18 domain check rule (locked before running): the wiki-trained mark_aware 64k probe must be <= 0.85 x best baseline tok/word on web held-out, else retrain on a wiki plus web mix
