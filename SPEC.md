@@ -30,3 +30,5 @@ model, tokenizer_revision, dataset_version, hardware, precision, train_tokens, t
 
 - 2026-12-18 gate 2 domain check PASS: wiki-trained mark_aware 64k gets 1.6422 tok/word on web vs threshold 2.1292 (best web baseline sarvam-1 2.5050)
 - 2026-12-18 gate 3 definition (locked before building): extended tokenizer must be <= 0.90 x best baseline tok/word on BOTH held-out sets (wiki 2.4878, web 2.2545), and english docs with no combining marks must tokenize identically (100 percent)
+
+- 2026-12-18 gate 3 PASS: continued bpe on qwen3 with mark-aware regex reaches wiki 2.323 and web 2.161 tok/word at 8000 new tokens (thresholds 2.4878 and 2.2545), 300/300 roundtrip, special token ids unchanged, english identical on docs without marks. 4000 new tokens fails, exact minimum between 4000 and 8000 not measured
