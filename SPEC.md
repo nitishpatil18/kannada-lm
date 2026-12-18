@@ -22,3 +22,6 @@ skip tokenizer expansion and redirect effort to evaluation and inference optimiz
 
 ## log fields (results/runs.jsonl)
 model, tokenizer_revision, dataset_version, hardware, precision, train_tokens, train_time_s, eval_before, eval_after, result
+
+## decisions
+- 2026-12-18 gate 2 PASS: standalone mark_aware 64k bpe gets 1.7638 tok/word vs threshold 2.3496 (best baseline sarvam-1 2.7642). caveats: wikipedia only, kannada-only vocab, so this is an upper bound
