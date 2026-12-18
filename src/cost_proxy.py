@@ -29,12 +29,26 @@ api = HfApi()
 
 
 def info(repo):
-    total = api.model_info(repo, expand=["safetensors"]).safetensors.total
+    meta = api.get_safetensors_metadata(repo)
+    nonemb, emb_shapes = 0, []
+    for fm in meta.files_metadata.values():
+        for tname, t in fm.tensors.items():
+            if "embed_tokens" in tname:
+                emb_shapes.append(list(t.shape))
+            elif "lm_head" in tname:
+                continue
+            else:
+                n = 1
+                for x in t.shape:
+                    n *= x
+                nonemb += n
     with open(hf_hub_download(repo, "config.json"), encoding="utf-8") as f:
         full = json.load(f)
     cfg = full.get("text_config", full)
     tie = full.get("tie_word_embeddings", cfg.get("tie_word_embeddings", True))
-    return total, cfg["hidden_size"], cfg["vocab_size"], tie
+    d, v = cfg["hidden_size"], cfg["vocab_size"]
+    assert emb_shapes == [[v, d]], (repo, emb_shapes, v, d)
+    return nonemb + v * d * (1 if tie else 2), d, v, tie
 
 
 def gflops(nonemb, v, d, tpw):
@@ -89,6 +103,6 @@ for kind in ["original", "extended"]:
         )
     print()
 
-record = {"type": "cost_proxy", "formula": "2 x (nonemb + vocab_rows x hidden) x tokens_per_word", "rows": [{k: (round(v, 4) if isinstance(v, float) else v) for k, v in r.items()} for r in rows]}
+record = {"type": "cost_proxy", "note": "corrects the earlier cost_proxy record: the safetensors total counted the tied lm_head twice for qwen3, nonemb is now summed from tensor shapes", "formula": "2 x (nonemb + vocab_rows x hidden) x tokens_per_word", "rows": [{k: (round(v, 4) if isinstance(v, float) else v) for k, v in r.items()} for r in rows]}
 with open("results/runs.jsonl", "a", encoding="utf-8") as f:
     f.write(json.dumps(record) + "\n")
