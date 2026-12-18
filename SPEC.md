@@ -1,0 +1,24 @@
+# kannada-lm spec
+
+question: can a compact open-weight llm be made cheaper and faster at kannada generation without hurting kannada or english quality?
+
+## rules
+- every number in a report comes from results/runs.jsonl
+- pin model and tokenizer revisions (exact hf commit)
+- normalize text with unicode nfc before any measurement
+- measure on held-out text the tokenizer never trained on
+- no resume claim without a logged result
+
+## gates (thresholds locked 2026-12-18, before any data)
+1. tokenizer audit: measure tokens per word, tokens per char, bytes per token for existing models
+2. headroom probe: train standalone kannada bpe on train split, measure on held-out split. go only if it beats the best baseline by >= 15% tokens per word
+3. tokenizer adaptation: extended tokenizer must beat the best baseline by >= 10% tokens per word
+4. model adaptation: embedding warmup plus small continued pretraining, fp16 on t4, token budget set only after measured throughput
+5. fine-tuning and evaluation: qlora, existing benchmarks plus ~200 verified samples, adapted vs untouched model on same data and hardware
+6. inference: kv cache and speculative decoding, report latency and cost per 1k words including larger-vocab overhead
+
+## if gate 2 fails
+skip tokenizer expansion and redirect effort to evaluation and inference optimization
+
+## log fields (results/runs.jsonl)
+model, tokenizer_revision, dataset_version, hardware, precision, train_tokens, train_time_s, eval_before, eval_after, result
