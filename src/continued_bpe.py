@@ -189,6 +189,8 @@ print(f"learned {len(learned)} merges, {len(new_vocab)} new tokens ({time.perf_c
 def build(k):
     merges = list(base_merges)
     vocab = dict(vocab0)
+    for t in raw.get("added_tokens", []):
+        vocab.setdefault(t["content"], t["id"])
     for a, b, nid, c in learned[:k]:
         sa, sb = tok_str[a], tok_str[b]
         merges.append([sa, sb] if pair_style else sa + " " + sb)
@@ -198,7 +200,7 @@ def build(k):
     model["merges"] = merges
     r2 = dict(raw)
     r2["model"] = model
-    return r2, len(vocab) - len(vocab0)
+    return r2, len(vocab) - len(vocab0) - len(raw.get("added_tokens", []))
 
 
 wiki = read_texts("data/kn_wiki_heldout.jsonl")
@@ -232,13 +234,16 @@ for k in ks:
 
 r2, added = build(len(learned))
 final = Tokenizer.from_str(json.dumps(r2))
-rt = {d: sum(final.decode(final.encode(t, add_special_tokens=False).ids) == t for t in texts[d][:50]) for d in texts}
+rt = {d: sum(final.decode(final.encode(t, add_special_tokens=False).ids) == t for t in texts[d][:300]) for d in texts}
+for t in raw.get("added_tokens", []):
+    assert final.token_to_id(t["content"]) == t["id"], "special token id changed: " + t["content"]
 os.makedirs("data/qwen3_kn_ext", exist_ok=True)
 with open("data/qwen3_kn_ext/tokenizer.json", "w", encoding="utf-8") as f:
     json.dump(r2, f, ensure_ascii=False)
 with open("data/qwen3_kn_ext/new_merges.json", "w", encoding="utf-8") as f:
     json.dump([[tok_str[a], tok_str[b], nid, c] for a, b, nid, c in learned], f, ensure_ascii=False)
-print(f"final roundtrip wiki {rt['wiki']}/50 web {rt['web']}/50, saved to data/qwen3_kn_ext/")
+print(f"final roundtrip wiki {rt['wiki']}/300 web {rt['web']}/300, saved to data/qwen3_kn_ext/")
+assert rt["wiki"] == min(300, len(wiki)) and rt["web"] == min(300, len(web)), "roundtrip failures remain"
 
 record = {
     "type": "continued_bpe",
@@ -252,7 +257,8 @@ record = {
     "first_new_id": first_new_id,
     "thresholds": {d: round(thr[d], 4) for d in thr},
     "checkpoints": rows,
-    "roundtrip_ok_of_50": rt,
+    "roundtrip_ok_of_300": rt,
+    "fix": "special tokens added to model vocab to keep their ids",
     "total_time_s": round(time.perf_counter() - t0),
 }
 with open("results/runs.jsonl", "a", encoding="utf-8") as f:
