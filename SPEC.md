@@ -32,3 +32,6 @@ model, tokenizer_revision, dataset_version, hardware, precision, train_tokens, t
 - 2026-12-18 gate 3 definition (locked before building): extended tokenizer must be <= 0.90 x best baseline tok/word on BOTH held-out sets (wiki 2.4878, web 2.2545), and english docs with no combining marks must tokenize identically (100 percent)
 
 - 2026-12-18 gate 3 PASS: continued bpe on qwen3 with mark-aware regex reaches wiki 2.323 and web 2.161 tok/word at 8000 new tokens (thresholds 2.4878 and 2.2545), 300/300 roundtrip, special token ids unchanged, english identical on docs without marks. 4000 new tokens fails, exact minimum between 4000 and 8000 not measured
+- 2026-12-18 cost proxy (corrected in 0c678ed): at 16000 new tokens, qwen3-1.7b goes from 39.8 to 7.3 gflops per wiki word (5.4x) and qwen3-0.6b from 13.8 to 2.5 (5.4x). proxy only, real latency is measured at gate 6.
+- 2026-12-18 cost proxy comparison: qwen3-1.7b+16k is about equal to gemma3-1b (7.3 vs 7.0) and about 1.8x below sarvam-1 (13.2). no cost claim against gemma3-1b. quality is not measured yet.
+- 2026-12-18 decision, locked before any training: 16000 new tokens for the main run. 8000 is the fallback if embedding warmup fails. 32000 rejected, the tail merge occurs about 106 times against about 289 at 16k, and it saves only about 7% more.
