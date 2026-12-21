@@ -45,3 +45,11 @@ model, tokenizer_revision, dataset_version, hardware, precision, train_tokens, t
 
 - 2026-12-21 data (pack_data ebc2270, pack_english c6655db): kannada train array is 34,273 sequences of 1024 (35,095,743 tokens, array sha c3bd34556e9e7025), validation slice is 314 docs cut as every 100th train doc. english is wikimedia/wikipedia 20231101.en at revision b04c8d1ceb2f5cd4588862100d08de323dccfbaa: train array 11,771 sequences (sha 3c539f32961d7481), validation 109 docs, held-out 300 docs chosen by md5(id) mod 10 (disjoint from train). english token ids are identical under the 16k and original tokenizers on 288 of 288 checked docs.
 - 2026-12-21 gate 4 warmup mix (locked before training): all 34,273 kannada sequences plus the first 3,808 sequences of the english array (already shuffled), so 10.0 percent english, 38,081 sequences, 38.99M tokens, one pass. about 10.3 t4-hours on one gpu at the measured 1051 tok/s, about 5.2 hours on two if scaling is near ideal. this replaces the 35M estimate above. limitations: english is wikipedia only, 338 of the 16000 new tokens (2.1 percent) occur under 100 times in the kannada train data and 3 never occur.
+
+### gate 4 warmup learning rate (locked before the full run)
+- pilots: 3 learning rates, 50 steps each, sched-steps 50, global batch 32, 2x t4, same seeded data order. scored on the validation slice (40 kn docs, 20 en docs), not on held-out data. original model on that slice: kn 0.7571 bpb, en 0.8527 bpb.
+- kn ratio at step 50 (start 1.595): lr 3e-4 1.323, lr 1e-3 1.225, lr 3e-3 1.173. en ratio stayed at 1.0001 or less in all three. skipped steps: 0, 0, 2.
+- grid change: the planned 1e-4 pilot was replaced by 3e-3, because the trend across 3e-4 and 1e-3 was already monotone and 1e-4 would only have confirmed it.
+- decision: full warmup run uses lr 3e-3 (1190 steps, 40 step linear warmup, cosine to 10% of peak).
+- fallback rule: restart at lr 1e-3 if skipped steps pass 20, or if the kn validation ratio rises across two consecutive evals (every 100 steps).
+- limitations: one seed per rate, a 50 step horizon favors high rates, and a 4% gap between 1e-3 and 3e-3 may be partly noise. gate 4 thresholds are unchanged.
