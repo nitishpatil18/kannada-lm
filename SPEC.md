@@ -53,3 +53,9 @@ model, tokenizer_revision, dataset_version, hardware, precision, train_tokens, t
 - decision: full warmup run uses lr 3e-3 (1190 steps, 40 step linear warmup, cosine to 10% of peak).
 - fallback rule: restart at lr 1e-3 if skipped steps pass 20, or if the kn validation ratio rises across two consecutive evals (every 100 steps).
 - limitations: one seed per rate, a 50 step horizon favors high rates, and a 4% gap between 1e-3 and 3e-3 may be partly noise. gate 4 thresholds are unchanged.
+
+### gate 4 warmup run result (validation slice only, not the gate)
+- full embedding warmup finished: lr 3e-3, 1190 steps, 38.99M tokens, 360 min on 2x t4 (median 1814 tok/s, slower than the 2058 of the pilots), 2 skipped steps, both before step 50. the fallback rule did not trigger.
+- on the validation slice the kn bpb ratio fell from 1.595 to 0.722 (0.5469 vs 0.7571 for the original) and the en ratio ended at 1.002 (0.8547 vs 0.8527). the kn ratio was still falling slowly: 0.745 at step 900, 0.722 at step 1190.
+- this is the after-warmup checkpoint of gate 4. rows saved and verified (16000 x 2048 fp32, finite, sha256_16 6ebf2f634bebf762 matches the training log). mean row norm 2.209.
+- the validation slice is cut from our own train split and is mostly wikipedia, and part of the kn gain is domain fit. gate 4 is decided only by the held-out evaluation (kn wiki, kn web, en, at least 100 docs each). nothing here changes the thresholds.
