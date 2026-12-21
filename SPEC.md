@@ -59,3 +59,12 @@ model, tokenizer_revision, dataset_version, hardware, precision, train_tokens, t
 - on the validation slice the kn bpb ratio fell from 1.595 to 0.722 (0.5469 vs 0.7571 for the original) and the en ratio ended at 1.002 (0.8547 vs 0.8527). the kn ratio was still falling slowly: 0.745 at step 900, 0.722 at step 1190.
 - this is the after-warmup checkpoint of gate 4. rows saved and verified (16000 x 2048 fp32, finite, sha256_16 6ebf2f634bebf762 matches the training log). mean row norm 2.209.
 - the validation slice is cut from our own train split and is mostly wikipedia, and part of the kn gain is domain fit. gate 4 is decided only by the held-out evaluation (kn wiki, kn web, en, at least 100 docs each). nothing here changes the thresholds.
+
+### gate 4 result (held-out): pass at the after-warmup checkpoint
+- script src/eval_gate4.py (commit 78e560f), 100 docs per set, first 1500 chars of each doc, original scored in the same run, bf16 on mps, rows sha256_16 6ebf2f634bebf762, bootstrap over docs (2000 resamples).
+- kn wiki: 0.5395 vs 0.7463 bpb, ratio 0.7229 (95% ci 0.7131 to 0.7322), gate 1.05, pass.
+- kn web: 0.6147 vs 0.7625 bpb, ratio 0.8062 (95% ci 0.7950 to 0.8172), gate 1.05, pass.
+- en: 0.8531 vs 0.8516 bpb, ratio 1.0018 (95% ci 1.0015 to 1.0020), gate 1.02, pass.
+- tokens for the same text: 5.59x fewer on wiki, 5.56x fewer on web, english unchanged.
+- caveats: held out only from our own training and qwen3 may have seen this text in pretraining; both kn sets are formal written text and part of the gain is domain fit; english is wikipedia only; measured in bf16 on a mac while training used fp16; hindi not yet measured.
+- continued pretraining of the body (second checkpoint of the gate 4 definition) has not been run. whether to run it is decided separately. thresholds were not changed.
