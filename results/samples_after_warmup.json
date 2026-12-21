@@ -1,0 +1,42 @@
+{
+ "decoding": "greedy",
+ "max_new_tokens": 80,
+ "device": "mps",
+ "samples": [
+  {
+   "prompt": "ಕರ್ನಾಟಕ ರಾಜ್ಯದ ರಾಜಧಾನಿ ಬೆಂಗಳೂರು. ಈ ನಗರವು",
+   "orig_text": " ಕಾರ್ಮಿಕ ಸಮಾಜದ ಸ್ವಾತಂತ್ರ್ಯ ಸಂಘಟನೆಯ ಸಂಘಟನೆಯ ಸಂಘಟನೆಯ ಸಂಘಟನೆಯ",
+   "orig_new_tokens": 80,
+   "ext_text": " ಒಂದು ದೊಡ್ಡ ನಗರವಾಗಿದ್ದು, ಇದು ಒಂದು ದೊಡ್ಡ ನಗರವಾಗಿದ್ದು, ಇದು ಒಂದು ದೊಡ್ಡ ನಗರವಾಗಿದ್ದು, ಇದು ಒಂದು ದೊಡ್ಡ ನಗರವಾಗಿದ್ದು, ಇದು ಒಂದು ದೊಡ್ಡ ನಗರವಾಗಿದ್ದು, ಇದು ಒಂದು ದೊಡ್ಡ ನಗರವಾಗಿದ್ದು, ಇದು ಒಂದು ದೊಡ್ಡ ನಗರವಾಗಿದ್ದು, ಇದು ಒಂದು ದೊಡ್ಡ ನಗರವಾಗಿದ್ದು, ಇದು ಒಂದು ದೊಡ್ಡ ನಗರವಾಗಿದ್ದು, ಇದು ಒಂದು ದೊಡ್ಡ ನಗರವಾಗಿದ್ದು, ಇದು ಒಂದು ದೊಡ್ಡ ನಗರವಾಗಿದ್ದು, ಇದು ಒಂದು ದೊಡ್ಡ ನಗರವಾಗಿದ್ದು, ಇದು ಒಂದು ದೊಡ್ಡ ನಗರವಾಗಿದ್ದು, ಇದು ಒಂದು ದೊಡ್ಡ",
+   "ext_new_tokens": 80
+  },
+  {
+   "prompt": "ಕನ್ನಡ ಭಾಷೆಯು ದ್ರಾವಿಡ ಭಾಷಾ ಕುಟುಂಬಕ್ಕೆ ಸೇರಿದ",
+   "orig_text": " ಸಮಯದ ಬಗ್ಗೆ ಕೇಂದ್ರ ಪ್ರದೇಶ ಸರ್ಕಾರ ಅಂತಿಮ ಸ್ಥಿತಿಯನ್ನು ನಿರ್ದೇಶಿಸ",
+   "orig_new_tokens": 80,
+   "ext_text": " ಭಾಷೆಯಾಗಿದ್ದು, ಇದು ದಕ್ಷಿಣ ಏಷ್ಯಾದ ದಕ್ಷಿಣ ಏಷ್ಯಾದಲ್ಲಿ ವ್ಯಾಪಕವಾಗಿ ಮಾತನಾಡುತ್ತಾರೆ. ಭಾಷೆಯು ದ್ರಾವಿಡ ಭಾಷಾ ಕುಟುಂಬಕ್ಕೆ ಸೇರಿದ ಭಾಷೆಯಾಗಿದ್ದು, ಇದು ದಕ್ಷಿಣ ಏಷ್ಯಾದ ದಕ್ಷಿಣ ಏಷ್ಯಾದಲ್ಲಿ ವ್ಯಾಪಕವಾಗಿ ಮಾತನಾಡುತ್ತಾರೆ. ಭಾಷೆಯು ದ್ರಾವಿಡ ಭಾಷಾ ಕುಟುಂಬಕ್ಕೆ ಸೇರಿದ ಭಾಷೆಯಾಗಿದ್ದು, ಇದು ದಕ್ಷಿಣ ಏಷ್ಯಾದ ದಕ್ಷಿಣ ಏಷ್ಯಾದಲ್ಲಿ ವ್ಯಾಪಕವಾಗಿ ಮಾತನಾಡುತ್ತಾರೆ. ಭಾಷೆಯು ದ್ರಾವಿಡ ಭಾಷಾ ಕುಟುಂಬಕ್ಕೆ ಸೇರಿದ ಭಾಷೆಯಾಗಿದ್ದು, ಇದು ದಕ್ಷಿಣ ಏಷ್ಯಾದ ದಕ್ಷಿಣ ಏಷ್ಯಾದಲ್ಲಿ ವ್ಯಾಪಕವಾಗಿ ಮಾತನಾಡುತ್ತಾರೆ. ಭಾಷೆಯು ದ್ರಾವಿಡ ಭಾಷಾ ಕುಟುಂಬಕ್ಕೆ ಸೇರಿದ ಭಾಷೆಯಾಗಿದ್ದು, ಇದು ದಕ್ಷಿಣ ಏಷ್ಯಾದ ದಕ್ಷಿಣ ಏಷ್ಯಾದಲ್ಲಿ ವ್ಯಾಪಕವಾಗಿ ಮಾತನಾಡುತ್ತಾರೆ. ಭಾಷೆಯು ದ್ರಾವಿಡ ಭಾಷಾ ಕುಟುಂಬಕ್ಕೆ ಸೇರಿದ",
+   "ext_new_tokens": 80
+  },
+  {
+   "prompt": "ಭಾರತದ ಸ್ವಾತಂತ್ರ್ಯ ಹೋರಾಟದಲ್ಲಿ ಮಹಾತ್ಮ ಗಾಂಧಿಯವರು",
+   "orig_text": " ಸುಮಾರು 100 ವರ್ಷಗಳ ಕಾಲ ಸ್ವಾತಂತ್ರ್ಯ ಹೋರಾಟದಲ್ಲಿ ಪ್ರವೃತ್ತಿ ಸಂಗ",
+   "orig_new_tokens": 80,
+   "ext_text": " ತಮ್ಮ राज्य राज्य राज्य राज्य राज्य राज्य राज्य राज्य राज्य राज्य राज्य राज्य राज्य �",
+   "ext_new_tokens": 80
+  },
+  {
+   "prompt": "ಮೈಸೂರು ದಸರಾ ಹಬ್ಬವು",
+   "orig_text": " ಮೈಸೂರು ಪ್ರದೇಶದ ಸುದ್ದಿಗಳ ಮೂಲಕ ಪ್ರಸಿದ್ಧವಾಗಿದೆ. ಈ ದಿನ ಮೈಸೂರು �",
+   "orig_new_tokens": 80,
+   "ext_text": " ಕಾರ್ಮಿಕ ಸೇವೆಗಳ ಸೇವೆಯನ್ನು ಸಂಬಂದಿನ ಸೇವೆಯನ್ನು ಸಂಬಂದಿನ ಸೇವೆಯನ್ನು ಸಂಬಂದಿನ ಸೇವೆಯನ್ನು ಸಂಬಂದಿನ ಸೇವೆಯನ್ನು ಸಂಬಂದಿನ ಸೇವ",
+   "ext_new_tokens": 80
+  },
+  {
+   "prompt": "The capital of France is Paris. The city is",
+   "orig_text": " known for its beautiful architecture, and it is the most visited city in the world. The city is also home to the Eiffel Tower, the Louvre Museum, and the Notre-Dame Cathedral. The city is also home to the Seine River, which is the main river in the country. The city is also home to the Eiffel Tower, the Louvre Museum, and the",
+   "orig_new_tokens": 80,
+   "ext_text": " known for its beautiful architecture, and it is the ಆತಿಥ್ಯ of the world's most famous museums, including the Louvre, the Musée d'Orsay, and the Musée de l'Orangerie. The city is also home to the Eiffel Tower, a famous landmark. The city is also home to the Seine River, which flows through the city. The city is also",
+   "ext_new_tokens": 80
+  }
+ ]
+}
