@@ -77,3 +77,14 @@ model, tokenizer_revision, dataset_version, hardware, precision, train_tokens, t
 - report-only tests: belebele, indiccopa, indicsentiment and (if parsed) kannada-arc, zero-shot or few-shot, with answer choices scored by log-likelihood normalized by bytes so the two tokenizers stay comparable. accuracy with a 95% bootstrap interval and the chance level are reported. no claim of improvement unless the interval of the difference excludes zero. if both models are within the interval of chance, we say so.
 - known limitations before running: one training seed per model unless time allows more; indicxnli is machine translated with known quality issues; belebele and arc may be at chance for a 1.7b model.
 - these thresholds are not changed after seeing results.
+
+## gate 5 zero-shot report-only results (2026-12-22)
+
+all numbers are in results/runs.jsonl (gate5_zeroshot, gate5_zeroshot_bias). bf16 on mac, one prompt format per task, 95% bootstrap CIs over examples.
+
+- belebele kn (n=900, chance 0.25): original 0.388, adapted 0.373, diff -0.014 (CI -0.052 to +0.022), 5.86x fewer tokens. no detectable difference.
+- indiccopa kn (n=500, chance 0.50): original 0.486, adapted 0.516, diff +0.030 (CI -0.016 to +0.078), 5.97x fewer tokens. both at chance, uninformative at this model size.
+- indicsentiment kn (n=998, chance 0.50): original 0.735, adapted 0.843, diff +0.107 (CI +0.073 to +0.139), 5.62x fewer tokens.
+- sentiment label-bias check: the original predicts positive 58.3% of the time (true rate 50.7%) with negative recall 0.654. the adapted model predicts positive 50.8% with negative recall 0.839, and positive recall also rose (0.814 to 0.846). so the gain is not only a shift in label bias, but only hard predictions were stored, so bias and discrimination are not fully separated.
+
+limits: zero-shot accuracy for a 1.7B model is near chance on two of three tasks; sentiment labels are scored as english words; no claim of general quality improvement is made from these. the gate 5 IndicXNLI fine-tune is the decision test.
