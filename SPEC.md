@@ -88,3 +88,12 @@ all numbers are in results/runs.jsonl (gate5_zeroshot, gate5_zeroshot_bias). bf1
 - sentiment label-bias check: the original predicts positive 58.3% of the time (true rate 50.7%) with negative recall 0.654. the adapted model predicts positive 50.8% with negative recall 0.839, and positive recall also rose (0.814 to 0.846). so the gain is not only a shift in label bias, but only hard predictions were stored, so bias and discrimination are not fully separated.
 
 limits: zero-shot accuracy for a 1.7B model is near chance on two of three tasks; sentiment labels are scored as english words; no claim of general quality improvement is made from these. the gate 5 IndicXNLI fine-tune is the decision test.
+
+## gate 5 fine-tune recipe amendment (2026-12-22, before any fine-tune run)
+
+- plain LoRA replaces QLoRA. base weights frozen in fp16, LoRA parameters in fp32 (T4 has no bf16), same recipe for both models. reason: the 1.7B model is 3.4 GB in fp16, so 4-bit quantization saves nothing on a 15 GB T4 and only adds dequantization cost and failure modes. no threshold changes.
+- prompt (fixed): "Premise: {premise}\nHypothesis: {hypothesis}\nAnswer:". answer words for labels 0, 1, 2 are " yes", " maybe", " no" (single tokens in both tokenizers). the label meaning of 0, 1, 2 is not verified; the mapping is arbitrary and identical for both models.
+- training loss: next-token cross-entropy on the answer word only. prediction: argmax over the three answer-word logits at the last prompt position. both models use the same rule.
+- training rows: a seeded random subset of forward/train drawn only from rows whose original-tokenizer prompt is at most 512 tokens (so no model sees a truncated example), same rows in the same order for both models. max length 640, so no test example is truncated for either model (longest test prompt is 594 original tokens). subset size is set after a throughput measurement and is identical for both.
+- token condition, deterministic data check (record gate5_xnli_prep): mean prompt tokens on forward/test are 237.9 original and 44.8 adapted, 5.31x fewer, which clears the 5x condition with a small margin that depends on this fixed template. the accuracy condition (within 2.0 points) is decided by the fine-tune.
+- leakage: no exact (premise, hypothesis) pair from train appears in dev or test. 24 of 5010 test premises and 18 of 2490 dev premises also appear among train premises. reported as a limitation, not removed.
