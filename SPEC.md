@@ -108,3 +108,7 @@ limits: zero-shot accuracy for a 1.7B model is near chance on two of three tasks
 ## gate 5 kannada-arc report-only result (2026-12-22)
 
 record gate5_arc in results/runs.jsonl. n=2514 after dropping 9 rows (answer not among the choices, or missing stem or choice text). chance 0.25. original 0.312 (95% CI 0.293 to 0.330), adapted 0.334 (0.315 to 0.352), diff +0.022 (CI +0.002 to +0.043), 5.07x fewer tokens. the lower edge of the difference CI is barely above zero, the data is a noisy machine translation, and four report-only benchmarks were looked at with no multiple-comparison correction, so this is reported as no clear difference with a possible small gain, not as an improvement.
+
+## gate 5 lr sweep result and choice (2026-12-22)
+
+record gate5_xnli_sweep. dev accuracy (all 2490 rows) after 4000 training rows: original 0.685 / 0.693 / 0.694 and adapted 0.723 / 0.732 / 0.732 at lr 1e-4 / 2e-4 / 4e-4. mean of the two models: 0.7042 / 0.7122 / 0.7131. by the locked rule the final lr is 4e-4 (the margin over 2e-4 is 4 examples of the original model, so the choice is close to a tie). no step was skipped in any run. these are dev numbers used only to choose the lr; the gate is decided on forward/test.
