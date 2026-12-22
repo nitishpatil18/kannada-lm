@@ -68,3 +68,12 @@ model, tokenizer_revision, dataset_version, hardware, precision, train_tokens, t
 - tokens for the same text: 5.59x fewer on wiki, 5.56x fewer on web, english unchanged.
 - caveats: held out only from our own training and qwen3 may have seen this text in pretraining; both kn sets are formal written text and part of the gain is domain fit; english is wikipedia only; measured in bf16 on a mac while training used fp16; hindi not yet measured.
 - continued pretraining of the body (second checkpoint of the gate 4 definition) has not been run. whether to run it is decided separately. thresholds were not changed.
+
+### gate 5 definition (locked before any benchmark run)
+- question: after the same fine-tuning, does the adapted model stay as accurate as the original on a kannada task while using far fewer tokens.
+- data (revisions pinned in results/runs.jsonl, record gate5_data): indicxnli kn forward (train file 232 MB, dev 2490, test 5010), belebele kan_Knda (900), indiccopa kn (500), indicsentiment kn test (1000 rows, 2 without a label, so 998 used), kannada-arc-c-2.5k (2523 rows, choices stored as text, used only if parsing is verified).
+- gated test (fine-tuned): both models get the same qlora recipe (same lora config, same training examples in the same order, same number of optimizer steps, same seed) on a fixed random subset of indicxnli kn forward train. the subset size is set after a measured throughput run and is identical for both models. hyperparameters are chosen on forward/dev only. forward/test (5010) is scored once per final model.
+- gate 5 passes if the adapted test accuracy is at least the original test accuracy minus 2.0 points, and the mean tokens per test example is at least 5x lower with the adapted tokenizer. the 95% paired bootstrap interval of the accuracy difference is reported but is not part of the decision.
+- report-only tests: belebele, indiccopa, indicsentiment and (if parsed) kannada-arc, zero-shot or few-shot, with answer choices scored by log-likelihood normalized by bytes so the two tokenizers stay comparable. accuracy with a 95% bootstrap interval and the chance level are reported. no claim of improvement unless the interval of the difference excludes zero. if both models are within the interval of chance, we say so.
+- known limitations before running: one training seed per model unless time allows more; indicxnli is machine translated with known quality issues; belebele and arc may be at chance for a 1.7b model.
+- these thresholds are not changed after seeing results.
