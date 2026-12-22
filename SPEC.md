@@ -104,3 +104,7 @@ limits: zero-shot accuracy for a 1.7B model is near chance on two of three tasks
 - lr sweep: lr in {1e-4, 2e-4, 4e-4}, first 4000 rows of the fixed sampling sequence, both models, scored on all of forward/dev (2490). all other settings as in the recipe. the lr is the one with the highest mean of the two models' dev accuracies; ties go to the lower lr. forward/test is not scored in the sweep.
 - final run: 20000 rows (625 steps at global batch 32), the first 20000 rows of the same sequence, one run per model at the chosen lr, forward/test scored once per model.
 - one training seed per model. reported as a limitation.
+
+## gate 5 kannada-arc report-only result (2026-12-22)
+
+record gate5_arc in results/runs.jsonl. n=2514 after dropping 9 rows (answer not among the choices, or missing stem or choice text). chance 0.25. original 0.312 (95% CI 0.293 to 0.330), adapted 0.334 (0.315 to 0.352), diff +0.022 (CI +0.002 to +0.043), 5.07x fewer tokens. the lower edge of the difference CI is barely above zero, the data is a noisy machine translation, and four report-only benchmarks were looked at with no multiple-comparison correction, so this is reported as no clear difference with a possible small gain, not as an improvement.
