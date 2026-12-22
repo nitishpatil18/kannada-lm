@@ -97,3 +97,10 @@ limits: zero-shot accuracy for a 1.7B model is near chance on two of three tasks
 - training rows: a seeded random subset of forward/train drawn only from rows whose original-tokenizer prompt is at most 512 tokens (so no model sees a truncated example), same rows in the same order for both models. max length 640, so no test example is truncated for either model (longest test prompt is 594 original tokens). subset size is set after a throughput measurement and is identical for both.
 - token condition, deterministic data check (record gate5_xnli_prep): mean prompt tokens on forward/test are 237.9 original and 44.8 adapted, 5.31x fewer, which clears the 5x condition with a small margin that depends on this fixed template. the accuracy condition (within 2.0 points) is decided by the fine-tune.
 - leakage: no exact (premise, hypothesis) pair from train appears in dev or test. 24 of 5010 test premises and 18 of 2490 dev premises also appear among train premises. reported as a limitation, not removed.
+
+## gate 5 fine-tune plan (2026-12-22, locked after the throughput run, before any dev sweep)
+
+- throughput run (record gate5_xnli_throughput): original 2.62 examples/s (615 tokens/s, peak 5.2 GB), adapted 14.44 examples/s (641 tokens/s, peak 4.1 GB). tokens per second are about equal, so the adapted model trains faster per example only because each example has about 5.3x fewer tokens.
+- lr sweep: lr in {1e-4, 2e-4, 4e-4}, first 4000 rows of the fixed sampling sequence, both models, scored on all of forward/dev (2490). all other settings as in the recipe. the lr is the one with the highest mean of the two models' dev accuracies; ties go to the lower lr. forward/test is not scored in the sweep.
+- final run: 20000 rows (625 steps at global batch 32), the first 20000 rows of the same sequence, one run per model at the chosen lr, forward/test scored once per model.
+- one training seed per model. reported as a limitation.
