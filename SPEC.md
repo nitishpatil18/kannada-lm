@@ -136,3 +136,24 @@ reported only, not part of the gate 5 decision. forward/test n=5010, paired boot
 - token reduction 5.3117x, 95% CI 5.27 to 5.35 resampling triples
 - the interval covers test-set sampling only. each model is one training seed, so seed variance is not in it
 - per-example predictions: results/gate5_xnli_final_orig_perexample.json and results/gate5_xnli_final_adapted_perexample.json
+
+## gate 6a plan: measured inference cost (locked 2026-12-23, before any run)
+
+question: does the 5.5x token reduction become a real latency and memory reduction at inference?
+
+setup:
+- models: original Qwen3-1.7B at the pinned revision, and the adapted model (data/kannada_qwen3_1.7b_warmup). same code path for both: transformers generate with kv cache, greedy, batch size 1
+- gated hardware: kaggle T4, fp16. mac (bf16) is reported only
+- prompts: held-out kannada wikipedia articles, same held-out split as gate 4. 50 prompts of 30 words for decoding, 20 prompts of 200 words for time to first token
+- decode: 256 new tokens per prompt, 3 warmup runs discarded. seconds per generated token is measured excluding the first token. tokens per word is measured on the generated text (whitespace words). latency per 1000 words = seconds per token x tokens per word x 1000. median over prompts
+- time to first token: 200-word prompt, prefill plus first token, median
+- kv cache per 1000 words: computed from the model config and the measured tokens per word of held-out text
+
+pass condition, all three on the T4:
+1. decode latency per 1000 words at least 4.0x lower for the adapted model
+2. time to first token for a 200-word prompt at least 4.0x lower
+3. kv cache per 1000 words at least 4.0x smaller
+
+not gated, reported: mac numbers, peak memory, weight size, generated text samples, repetition. a miss is reported as a miss.
+
+why 4.0x: the token reduction is about 5.5x, but per-step overhead does not shrink and the larger vocabulary adds a little cost per token, so the real gain should sit below 5.5x.
