@@ -169,3 +169,20 @@ apple silicon, mps, bf16, same code path for both models, 50 decode prompts, 20 
 - tokens per word on generated text: 10.63 vs 2.12. on the 200-word prompts: 11.58 vs 1.98
 - weights: 3.441 GB vs 3.506 GB (+1.9%)
 - record gate6a_infer in results/runs.jsonl. per-prompt timings and text samples in results/gate6a_infer_mps_bf16_detail.json
+
+## gate 6a result: PASS (kaggle T4, fp16, 2026-12-23)
+
+gated run on a tesla T4, fp16, transformers generate with kv cache, greedy, batch size 1, same code path for both models, 50 decode prompts, 20 time-to-first-token prompts, 256 new tokens. thresholds were locked at 4.0x before any run.
+
+- decode latency per 1000 words: 530.8 s original, 100.2 s adapted, 5.30x lower (pass)
+- time to first token, 200-word prompt: 1.322 s vs 0.135 s, 9.78x lower (pass)
+- kv cache per 1000 words: 1328.6 MB vs 227.1 MB, 5.85x smaller (pass)
+- decode seconds per token: 50.1 ms vs 49.8 ms, equal within 1%. the gain comes from needing fewer tokens
+- tokens per word on generated text: 10.59 vs 2.01. on the 200-word prompts: 11.58 vs 1.98
+- the first-token gain is larger than the token ratio because prefill attention cost grows faster than linearly with prompt length
+
+caveats:
+- the screen output of the run was lost, so the logged record was recomputed from the run's per-prompt detail file with the same formulas. the same formulas reproduce the mac record exactly (latency ratio 4.796997826330285). the record is marked recomputed_from_detail. peak memory and weight size were not recorded for the T4 run
+- the T4 detail file was not saved to the repo
+- one run on one T4, no repeat runs
+- greedy generations of both models fall into repetition loops, so the generated-text token ratio (5.27x) is measured on loops. the prompt-text ratio (5.85x) is not affected. generation quality is not claimed here. the quality claims rest on gates 4 and 5
