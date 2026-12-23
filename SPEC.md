@@ -202,3 +202,21 @@ design:
 - metric: the share of outputs with at least one Kannada character (U+0C80 to U+0CFF) in the generated text, with a Wilson 95% interval, and the mean number of Kannada characters per output
 - report only, no pass or fail threshold. the result goes into the README limitations whatever it is
 - this does not test other languages, longer generations or other prompt styles
+
+## english code-switching probe result (report only, 2026-12-23)
+
+mac, mps, bf16, plan as locked above. 100 held-out english document openings, 120 new tokens, default sampling, seed reset to 0 before every generation. the adapted model is the release folder (model.safetensors sha256_16 73e3051b2d0cffa8).
+
+- original, penalty 1.0: 0 of 100 outputs contain Kannada characters (95% interval 0 to 3.7%)
+- original, penalty 1.1: 0 of 100 (0 to 3.7%)
+- adapted, penalty 1.0: 8 of 100 (95% interval 4.1% to 15.0%). mean 4.2 Kannada characters per output, max 300
+- adapted, penalty 1.1: 20 of 100 (13.3% to 28.9%). mean 1.8 characters per output, max 23
+- paired: every leaking output is adapted-only. no prompt leaked in the original and not in the adapted model
+
+reading it:
+- the adapted model sometimes drops a Kannada word, or in one case a long stretch, into English text. the original never did on these prompts. the repetition penalty makes it about 2.5x more frequent. the demo must not use a repetition penalty
+- gate 4 measures likelihood on English text and passed (ratio 1.002), so it could not see this. the english claim in the README must say "likelihood unchanged", not "english unaffected"
+- consistent with the earlier leakage check (mean probability mass on new tokens at english positions 0.4%), which compounds over a 120 token generation. this is an explanation that fits, not a test of the cause
+- the embedding warmup already had about 10% english sequences, so more of the same english replay is not guaranteed to fix it
+
+limits: one device, one seed, english Wikipedia openings only, 120 tokens. this says nothing about other prompt styles, longer outputs or how often a user would notice.
