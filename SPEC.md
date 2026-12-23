@@ -261,3 +261,24 @@ reading it:
 - more english likelihood training alone does not remove the leak. a leak is a plausible continuation for the model, so the training signal on english text stays weak where it matters. this is an interpretation, not a tested cause
 - untested ideas for a next attempt: an explicit penalty on probability mass on new tokens at english positions, or a script-aware decoding option for english-only use
 - all 300 held-out english documents are now used (1 to 100 in the probe and for this decision, 101 to 300 here), so another attempt needs new english documents for judging
+
+## attempt 2 of the english leak fix: v2b (plan locked 2026-12-23, before any training)
+
+background: attempt 1 (v2, more english replay with plain cross-entropy) missed the 2% limit with 6.0%. the gradient of cross-entropy on a wrong token's logit equals that token's probability, so it is almost zero at the english positions where the new-token probability is small but not negligible. the training log flattened at a mean new-token mass of 0.003. this explains the plateau, it was not tested directly.
+
+change: add a loss term at english positions that does not vanish with the probability.
+- at every position of an english sequence, p_new is the total probability on the 16,000 new tokens (softmax over all 167,669 real rows). penalty per position = max(0, log p_new - log 1e-4). the english sequence loss = mean cross-entropy + 1.0 x mean penalty. kannada sequences use cross-entropy only
+- start: the v1 rows (not v2), fresh optimizer state
+- data, schedule and setup as attempt 1: 300 steps, global batch 32 (16 kannada replay + 16 english from index 3808 on), peak learning rate 3e-4, same cosine shape, 2x T4 fp16, one run, no sweep
+- a miss is reported as a miss. a third attempt would need its own locked plan
+
+leak evaluation set: 200 english documents from the same held-out stream (wikimedia/wikipedia 20231101.en at revision b04c8d1ceb2f5cd4588862100d08de323dccfbaa, held-out = md5 of the doc id divisible by 10, at least 200 characters after NFC normalisation) that come after the first 300 held-out documents. they are not in any training stage, the first probe or the attempt 1 evaluation. same generation settings as before: first 30 words as the prompt, default sampling, 120 new tokens, seed reset to 0 before each generation, Mac, bf16, ordered by md5 of the text.
+models: v2b, v1, v2 and the original at repetition penalty 1.0, and v2b at 1.1 (reported, not gated).
+
+v2b passes only if all three hold:
+1. at most 4 of 200 v2b outputs (2.0%) contain Kannada characters at penalty 1.0
+2. gate 4 rerun on the v2b rows with the same thresholds: bits per byte ratio at most 1.05 on Kannada wiki and web, at most 1.02 on english
+3. gate 5 rerun with the same recipe: v2b test accuracy at least the original's minus 2.0 points and at least 5x fewer tokens per example
+
+if v2b passes it becomes the released model. if it misses, v1 stays the released model and the attempt is reported in the README next to attempt 1.
+not rerun: gate 6a, for the same reason as before (architecture and tokenizer unchanged).
