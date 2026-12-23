@@ -77,7 +77,9 @@ Reading these honestly: IndicCOPA is at chance for both models, so it says nothi
 - A leakage check on English text found a small probability mass on the new Kannada tokens. The figure is in `results/runs.jsonl` (record type `leakage_check`).
 - Embedding rows 167,669 to 167,679 are padding and must be masked at inference.
 - Gate 5 fine-tuning ran in fp16 on T4 GPUs; the earlier zero-shot and gate 4 evaluations ran in bf16 on a Mac.
-- IndicXNLI label meaning (0, 1, 2) was assumed to be entailment, neutral, contradiction and not verified.\n- Gate 6a is one run on one T4. Its record was recomputed from the run's per-prompt detail file because the screen output was lost (marked `recomputed_from_detail` in the log). The detail file is not in the repository and peak memory was not recorded on the T4.\n- Greedy generations from both models fall into repetition loops, so generated text is not quality evidence. The quality claims rest on gates 4 and 5. Generation quality has not been rated by humans or a judge model.
+- IndicXNLI label meaning (0, 1, 2) was assumed to be entailment, neutral, contradiction and not verified.
+- Gate 6a is one run on one T4. Its record was recomputed from the run's per-prompt detail file because the screen output was lost (marked `recomputed_from_detail` in the log). The detail file is not in the repository and peak memory was not recorded on the T4.
+- Greedy generations from both models fall into repetition loops, so generated text is not quality evidence. The quality claims rest on gates 4 and 5. Generation quality has not been rated by humans or a judge model.
 
 ## Repository
 
