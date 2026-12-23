@@ -11,7 +11,7 @@ This project tests that on Qwen3-1.7B by adapting the tokenizer, training only t
 | Kannada tokens per word | 11.56 (original Qwen3) down to 2.08 (Wikipedia) and 1.91 (web) |
 | tokens on held-out Kannada text | 5.59x fewer (Wikipedia), 5.56x fewer (web) |
 | English likelihood | identical tokenization, bits per byte ratio 1.002 (limit 1.02) |
-| English sampled text (report only) | the adapted model put Kannada characters into 8 of 100 sampled English continuations (95% CI 4% to 15%), the original into 0 of 100. See limitations |
+| English sampled text (report only) | the adapted model put Kannada characters into 8 of 100 and 20 of 200 sampled English continuations on two prompt sets (about 8% to 10%), the original into 0 of 300. A second embedding stage cut it to 6.0% but missed its 2% limit. See limitations |
 | Kannada language modelling (gate 4) | bits per byte ratio 0.723 (Wikipedia) and 0.806 (web), limit 1.05, PASS |
 | Kannada task, IndicXNLI test (gate 5) | 76.3% vs 72.2% accuracy, +4.05 points (95% CI +2.9 to +5.2), PASS |
 | cost of that task | 5.31x fewer tokens per example, fine-tuning 5.5x faster, test scoring 5.0x faster |
@@ -39,6 +39,7 @@ The base model is pinned to revision `70d244cc86ccca08cf5af4e1e306ecf908b1ad5e` 
 | 4 | does language modelling quality hold? | bits per byte ratio at most 1.05 on Kannada, 1.02 on English | PASS (0.723, 0.806, 1.002) |
 | 5 | does it still do a Kannada task, cheaper? | accuracy within 2.0 points of the original and at least 5x fewer tokens | PASS (+4.05 points, 5.31x) |
 | 6a | is inference cheaper in real measured terms? | decode latency, time to first token and KV cache per 1,000 words each at least 4.0x better on a T4 | PASS (5.30x, 9.78x, 5.85x) |
+| v2 | does a second embedding stage remove the English leak? | at most 2.0% of 200 fresh English outputs contain Kannada, and gates 4 and 5 still pass | MISS (6.0%, v1 had 10.0%) |
 | 6b, 6c | speculative decoding, demo, model release | to be locked before running | not started |
 
 ### Gate 5 setup
@@ -69,6 +70,10 @@ The speedup comes from needing fewer tokens, not from faster steps: time per tok
 
 Reading these honestly: IndicCOPA is at chance for both models, so it says nothing. Belebele shows no clear difference. ARC is borderline and is machine-translated data. Part of the IndicSentiment gain is a smaller positive-label bias in the original model, but positive recall also rose, so it is not only bias.
 
+### v2 attempt: English leak fix (missed its gate)
+
+A 300-step second embedding stage started from the v1 rows, with half English and half Kannada sequences (the English ones unseen in stage 1) at a tenth of the learning rate. The plan and the pass conditions were locked in `SPEC.md` before training. On 200 fresh held-out English prompts, v2 put Kannada into 12 outputs (6.0%, 95% CI 3.5% to 10.2%), against 20 for v1 (10.0%) and 0 for the original. Every v2 leak was also a v1 leak (sign test p = 0.008) and long switches fell from 4 to 1, but the limit was 2.0%, so v2 failed and was not released. Gates 4 and 5 were not rerun for v2 because the plan required all three conditions.
+
 ## Limitations
 
 - One training seed per model, so the confidence intervals cover test-set sampling only, not seed variance.
@@ -81,7 +86,7 @@ Reading these honestly: IndicCOPA is at chance for both models, so it says nothi
 - IndicXNLI label meaning (0, 1, 2) was assumed to be entailment, neutral, contradiction and not verified.
 - Gate 6a is one run on one T4. Its record was recomputed from the run's per-prompt detail file because the screen output was lost (marked `recomputed_from_detail` in the log). The detail file is not in the repository and peak memory was not recorded on the T4.
 - Greedy generations from both models fall into repetition loops, so generated text is not quality evidence. The quality claims rest on gates 4 and 5. Generation quality has not been rated by humans or a judge model.
-- The adapted model sometimes switches into Kannada while continuing English text: 8 of 100 outputs (95% CI 4.1% to 15.0%), 20 of 100 with a repetition penalty of 1.1, and 0 of 100 for the original. The probe used English Wikipedia openings, 120 new tokens, one seed and one device, and is report-only (details in `SPEC.md`). Gate 4 measures likelihood on English text and could not see this. Embedding-only adaptation has no fix for it yet, so do not use a repetition penalty with this model.
+- The adapted model sometimes switches into Kannada while continuing English text: 8 of 100 outputs (95% CI 4.1% to 15.0%) on the first prompt set and 20 of 200 (10.0%, 6.6% to 14.9%) on a second one, 20 of 100 with a repetition penalty of 1.1 on the first set, and 0 of 300 for the original. The probe used English Wikipedia openings, 120 new tokens, one seed and one device, and is report-only (details in `SPEC.md`). Gate 4 measures likelihood on English text and could not see this. A second embedding stage with more English reduced it to 6.0% but missed the locked 2% limit, so it was not released. Do not use a repetition penalty with this model.
 
 ## Repository
 
@@ -95,4 +100,4 @@ Model weights and training data are not in the repository.
 
 ## Status
 
-Gates 4, 5 and 6a are done. The English leakage described in the limitations is open. Next: a Hugging Face model release and a demo (sampling without a repetition penalty). Speculative decoding (6b) is optional and not started.
+Gates 4, 5 and 6a are done. The English leakage described in the limitations is open: a second-stage fix missed its gate and v1 stays the release. Next: a Hugging Face model release and a demo (sampling without a repetition penalty). Speculative decoding (6b) is optional and not started.

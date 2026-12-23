@@ -241,3 +241,23 @@ v2 passes only if all three hold:
 if v2 passes, it is the released model and the v1 limitation is replaced by the v2 numbers. if it misses, v1 stays the released model, the miss is reported in the README, and the leak limitation stays.
 
 not rerun: gate 6a. the architecture and tokenizer are unchanged and per-token speed does not depend on the row values. the 6a numbers are v1 numbers and the README will say so if v2 is released.
+
+## v2 english leak fix result: MISS (2026-12-23)
+
+training: 300 steps in 80.4 minutes on 2x T4, no skipped steps, rows sha256_16 3816b993e41a5137 (record leakfix_run). on the small validation subsets used during training (40 Kannada and 20 english documents): Kannada bits per byte ratio 0.7223 to 0.7179, english 1.0024 to 1.0015, mean probability mass on new tokens at english positions 0.00467 to 0.00308, english positions with more than half the mass on new tokens 6 to 4. these are training-time checks, not gate results.
+
+leak evaluation as locked: the 200 held-out english documents ranked 101 to 300 by md5, 120 new tokens, default sampling, seed 0, Mac, bf16.
+- original, penalty 1.0: 0 of 200 (95% interval 0 to 1.9%)
+- v1, penalty 1.0: 20 of 200 = 10.0% (6.6% to 14.9%), mean 3.96 Kannada characters per output, max 552
+- v2, penalty 1.0: 12 of 200 = 6.0% (3.5% to 10.2%), mean 0.66 characters, max 48
+- v2, penalty 1.1: 18 of 200 = 9.0% (5.8% to 13.8%), mean 1.16 characters (reported, not gated)
+
+paired v1 against v2 on the same prompts: both leak 12, v1 only 8, v2 only 0, neither 180. exact two-sided sign test p = 0.008. outputs with 20 or more Kannada characters: v1 4, v2 1.
+
+verdict: condition 1 needed at most 4 of 200 (2.0%). v2 had 12. v2 fails. conditions 2 and 3 (gate 4 and gate 5 reruns) were not run, since the plan requires all three. as locked, v1 stays the released model and the leak limitation stays in the README. the v2 weights exist locally (data/kannada_qwen3_1.7b_leakfix_v2, model sha256_16 d7ddb532e2c458dd) and are not released.
+
+reading it:
+- the second stage helps: every v2 leak was also a v1 leak, a third of the leaks went away and the long switches mostly went away. it does not get close to the limit
+- more english likelihood training alone does not remove the leak. a leak is a plausible continuation for the model, so the training signal on english text stays weak where it matters. this is an interpretation, not a tested cause
+- untested ideas for a next attempt: an explicit penalty on probability mass on new tokens at english positions, or a script-aware decoding option for english-only use
+- all 300 held-out english documents are now used (1 to 100 in the probe and for this decision, 101 to 300 here), so another attempt needs new english documents for judging
