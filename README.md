@@ -10,7 +10,8 @@ This project tests that on Qwen3-1.7B by adapting the tokenizer, training only t
 |---|---|
 | Kannada tokens per word | 11.56 (original Qwen3) down to 2.08 (Wikipedia) and 1.91 (web) |
 | tokens on held-out Kannada text | 5.59x fewer (Wikipedia), 5.56x fewer (web) |
-| English | identical tokenization, bits per byte ratio 1.002 (limit 1.02) |
+| English likelihood | identical tokenization, bits per byte ratio 1.002 (limit 1.02) |
+| English sampled text (report only) | the adapted model put Kannada characters into 8 of 100 sampled English continuations (95% CI 4% to 15%), the original into 0 of 100. See limitations |
 | Kannada language modelling (gate 4) | bits per byte ratio 0.723 (Wikipedia) and 0.806 (web), limit 1.05, PASS |
 | Kannada task, IndicXNLI test (gate 5) | 76.3% vs 72.2% accuracy, +4.05 points (95% CI +2.9 to +5.2), PASS |
 | cost of that task | 5.31x fewer tokens per example, fine-tuning 5.5x faster, test scoring 5.0x faster |
@@ -80,6 +81,7 @@ Reading these honestly: IndicCOPA is at chance for both models, so it says nothi
 - IndicXNLI label meaning (0, 1, 2) was assumed to be entailment, neutral, contradiction and not verified.
 - Gate 6a is one run on one T4. Its record was recomputed from the run's per-prompt detail file because the screen output was lost (marked `recomputed_from_detail` in the log). The detail file is not in the repository and peak memory was not recorded on the T4.
 - Greedy generations from both models fall into repetition loops, so generated text is not quality evidence. The quality claims rest on gates 4 and 5. Generation quality has not been rated by humans or a judge model.
+- The adapted model sometimes switches into Kannada while continuing English text: 8 of 100 outputs (95% CI 4.1% to 15.0%), 20 of 100 with a repetition penalty of 1.1, and 0 of 100 for the original. The probe used English Wikipedia openings, 120 new tokens, one seed and one device, and is report-only (details in `SPEC.md`). Gate 4 measures likelihood on English text and could not see this. Embedding-only adaptation has no fix for it yet, so do not use a repetition penalty with this model.
 
 ## Repository
 
@@ -93,4 +95,4 @@ Model weights and training data are not in the repository.
 
 ## Status
 
-Gates 4, 5 and 6a are done. Next: a demo that uses sampling with a repetition penalty, and a Hugging Face model release. Speculative decoding (6b) is optional and not started.
+Gates 4, 5 and 6a are done. The English leakage described in the limitations is open. Next: a Hugging Face model release and a demo (sampling without a repetition penalty). Speculative decoding (6b) is optional and not started.
