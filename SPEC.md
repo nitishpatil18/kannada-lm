@@ -124,3 +124,15 @@ record gate5_xnli_final. same lora recipe for both models (lr 4e-4 chosen on dev
 - the 95% paired bootstrap CI of the accuracy difference is reported but is not part of the decision (from per-example predictions, added separately).
 
 limits: one training seed per model; IndicXNLI is machine translated; the token margin over 5x is small and tied to this template; fp16 on T4 for training and test scoring while earlier gates used bf16 on a mac; the lr was chosen by a near-tie (4 dev examples). continued pretraining of the body (the second gate 4 checkpoint) was not run and was not needed for gates 4 or 5.
+
+## gate 5 bootstrap CI (2026-12-23)
+
+reported only, not part of the gate 5 decision. forward/test n=5010, paired bootstrap, 2000 resamples, seed 20261222, script src/bootstrap_gate5.py, record gate5_xnli_bootstrap in results/runs.jsonl.
+
+- accuracy: original 0.7224 (95% CI 0.7096 to 0.7345), adapted 0.7629 (0.7513 to 0.7749)
+- difference: +4.05 points, 95% CI +2.91 to +5.17 resampling examples
+- the test file comes as consecutive triples that each hold all three labels once, which matches one premise with three hypotheses (all 1670 triples checked; premise text not re-checked). resampling whole triples gives +2.93 to +5.13
+- adapted right and original wrong on 527 examples, the reverse on 324
+- token reduction 5.3117x, 95% CI 5.27 to 5.35 resampling triples
+- the interval covers test-set sampling only. each model is one training seed, so seed variance is not in it
+- per-example predictions: results/gate5_xnli_final_orig_perexample.json and results/gate5_xnli_final_adapted_perexample.json
