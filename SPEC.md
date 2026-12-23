@@ -282,3 +282,19 @@ v2b passes only if all three hold:
 
 if v2b passes it becomes the released model. if it misses, v1 stays the released model and the attempt is reported in the README next to attempt 1.
 not rerun: gate 6a, for the same reason as before (architecture and tokenizer unchanged).
+
+## attempt 2 (v2b) result, conditions 1 and 2 (2026-12-23)
+
+condition 3 (gate 5 rerun) is still running at the time of writing, so there is no final verdict yet. v1 stays the release until all three conditions are met.
+
+training (record leakfix2_run, tag leakfix_v2b): 300 steps, 100.1 min on 2x T4, no skipped steps, new rows sha256_16 00042510af2662a1, model file sha256_16 49fd929a2f721dec. the penalty value fell from 1.10 at step 10 to about 0.06 and stayed there. small validation subsets at the end: new-token mass on english 0.00467 to 0.00040, positions with mass over half 6 to 0, english bpb ratio 1.0001, kannada bpb ratio 0.7285.
+
+condition 1 (sampled english on the fresh 200 held-out docs, penalty 1.0, limit 4 of 200): PASS. records english_leak_eval, labels original_fresh, v1_fresh, v2_fresh, v2b_fresh, same 200 prompts, same settings, seed 0 before each generation.
+- original 0 of 200 (0 to 1.9%)
+- v1 30 of 200 = 15.0% (10.7% to 20.6%), mean 1.57 kannada characters, max 48
+- v2 (attempt 1) 17 of 200 = 8.5% (5.4% to 13.2%), mean 2.02, max 248
+- v2b 0 of 200 (0 to 1.9%), mean 0, max 0
+
+condition 2 (gate 4 rerun, label after_leakfix_v2b, same thresholds): PASS. kannada wiki ratio 0.7292 (v1 0.7229), kannada web 0.8116 (v1 0.8062), english 1.0001 (v1 1.0018). token reduction 5.59x on wiki and 5.56x on web. the kannada cost of the second stage is about 0.005 to 0.006 in ratio, english is unchanged or slightly better.
+
+limits of this result: one training run and one seed; 0 of 200 bounds the leak rate at about 1.9% at 95% confidence, it does not show zero; the eval is greedy-free sampling with one seed on 120 new tokens, english wikipedia prompts only; the training english data comes from the same wikipedia stream as the eval prompts, but the eval documents were never in any training stage. the outcome is consistent with the earlier reading that the cross-entropy gradient vanishes at low-probability leaking positions, but this was not a controlled test of that cause. the repetition penalty 1.1 result for v2b is report-only and has not been run yet.
