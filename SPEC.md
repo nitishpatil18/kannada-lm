@@ -220,3 +220,24 @@ reading it:
 - the embedding warmup already had about 10% english sequences, so more of the same english replay is not guaranteed to fix it
 
 limits: one device, one seed, english Wikipedia openings only, 120 tokens. this says nothing about other prompt styles, longer outputs or how often a user would notice.
+
+## v2 english leak fix (plan locked 2026-12-23, before any training)
+
+problem: the v1 adapted model (rows sha256_16 6ebf2f634bebf762) put Kannada characters into 8 of 100 sampled english outputs. the original did so in 0 of 100.
+
+change: a short second embedding stage on top of the v1 rows. only the 16,000 new rows train, the body stays frozen, same fp16 pipeline and same 2x T4 setup as stage 1.
+- start: the v1 rows, fresh optimizer state
+- data: every batch of 32 sequences has 16 Kannada replay sequences (random, from the same Kannada training array as stage 1) and 16 english sequences taken in order from en_train_1024.npy starting at index 3808. stage 1 used indices 0 to 3807 only, so these are unseen. 4,800 of the 7,963 unused english sequences are used
+- schedule: 300 steps, global batch 32, peak learning rate 3e-4 (one tenth of stage 1), same warmup and cosine shape, one run, one seed, no sweep
+- a failed run is reported as a miss. a second attempt would get its own locked plan and be disclosed as attempt 2
+
+leak evaluation set: the held-out english documents ranked 101 to 300 by md5 of the text (the first 100 were used in the v1 probe and in this decision, so they do not judge v2). generation settings as in the probe: default sampling, 120 new tokens, seed reset to 0 before each generation, Mac, bf16. models: original, v1 and v2 at repetition penalty 1.0, and v2 at 1.1 (reported, not gated).
+
+v2 passes only if all three hold:
+1. leak: at most 4 of 200 v2 outputs (2.0%) contain Kannada characters at penalty 1.0
+2. gate 4 rerun on the v2 rows, same thresholds as before: bits per byte ratio at most 1.05 on Kannada wiki and web, at most 1.02 on english
+3. gate 5 rerun with the same recipe and settings: v2 test accuracy at least the original's minus 2.0 points, and at least 5x fewer tokens per example
+
+if v2 passes, it is the released model and the v1 limitation is replaced by the v2 numbers. if it misses, v1 stays the released model, the miss is reported in the README, and the leak limitation stays.
+
+not rerun: gate 6a. the architecture and tokenizer are unchanged and per-token speed does not depend on the row values. the 6a numbers are v1 numbers and the README will say so if v2 is released.
