@@ -45,8 +45,10 @@ ap.add_argument("--dropout", type=float, default=0.05)
 ap.add_argument("--warmup-steps", type=int, default=10)
 ap.add_argument("--ext-tok", default="artifacts/tokenizer_kn16k.json")
 ap.add_argument("--rows", default="runs/warmup_main/new_rows_step1190.pt")
+ap.add_argument("--rows-sha", default=ROWS_SHA, help="expected sha256_16 of the rows file")
 ap.add_argument("--out-root", default="runs")
 args = ap.parse_args()
+ROWS_SHA = args.rows_sha
 assert args.n_train >= args.global_batch and args.global_batch % args.micro_batch == 0
 
 torch.manual_seed(SEED)
