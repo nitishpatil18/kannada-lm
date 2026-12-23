@@ -157,3 +157,15 @@ pass condition, all three on the T4:
 not gated, reported: mac numbers, peak memory, weight size, generated text samples, repetition. a miss is reported as a miss.
 
 why 4.0x: the token reduction is about 5.5x, but per-step overhead does not shrink and the larger vocabulary adds a little cost per token, so the real gain should sit below 5.5x.
+
+## gate 6a mac result (report only, 2026-12-23)
+
+apple silicon, mps, bf16, same code path for both models, 50 decode prompts, 20 time-to-first-token prompts, 256 new tokens. not the gated hardware: the gate is decided on the kaggle T4 run, which is still to do.
+
+- decode latency per 1000 words: 313.2 s original, 65.3 s adapted, 4.80x lower
+- time to first token, 200-word prompt: 1.009 s vs 0.205 s, 4.91x lower
+- kv cache per 1000 words: 1328.6 MB vs 227.1 MB, 5.85x smaller
+- decode seconds per token: 29.5 ms vs 30.9 ms. the adapted model is 4.7% slower per token, so the gain comes from needing fewer tokens
+- tokens per word on generated text: 10.63 vs 2.12. on the 200-word prompts: 11.58 vs 1.98
+- weights: 3.441 GB vs 3.506 GB (+1.9%)
+- record gate6a_infer in results/runs.jsonl. per-prompt timings and text samples in results/gate6a_infer_mps_bf16_detail.json
