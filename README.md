@@ -14,6 +14,7 @@ This project tests that on Qwen3-1.7B by adapting the tokenizer, training only t
 | Kannada language modelling (gate 4) | bits per byte ratio 0.723 (Wikipedia) and 0.806 (web), limit 1.05, PASS |
 | Kannada task, IndicXNLI test (gate 5) | 76.3% vs 72.2% accuracy, +4.05 points (95% CI +2.9 to +5.2), PASS |
 | cost of that task | 5.31x fewer tokens per example, fine-tuning 5.5x faster, test scoring 5.0x faster |
+| inference cost (gate 6a, Tesla T4, fp16) | decode latency per 1,000 words 5.30x lower, time to first token 9.78x lower, KV cache 5.85x smaller, PASS |
 
 A bits per byte ratio below 1 means the adapted model needs fewer bits per byte of text than the original. Both Kannada sets are held out, but they come from the same two domains (Wikipedia and web) as the embedding training data. Other domains were not tested.
 
@@ -36,11 +37,25 @@ The base model is pinned to revision `70d244cc86ccca08cf5af4e1e306ecf908b1ad5e` 
 |---|---|---|---|
 | 4 | does language modelling quality hold? | bits per byte ratio at most 1.05 on Kannada, 1.02 on English | PASS (0.723, 0.806, 1.002) |
 | 5 | does it still do a Kannada task, cheaper? | accuracy within 2.0 points of the original and at least 5x fewer tokens | PASS (+4.05 points, 5.31x) |
-| 6 | faster inference, real latency and cost, demo, release | to be locked before running | not started |
+| 6a | is inference cheaper in real measured terms? | decode latency, time to first token and KV cache per 1,000 words each at least 4.0x better on a T4 | PASS (5.30x, 9.78x, 5.85x) |
+| 6b, 6c | speculative decoding, demo, model release | to be locked before running | not started |
 
 ### Gate 5 setup
 
 Both models get the same LoRA fine-tune (rank 16, 20,000 IndicXNLI training rows, learning rate 4e-4 chosen on dev, 625 steps, one seed each). The test set (5,010 examples) was scored once per model. Per-example predictions are in `results/`.
+
+### Gate 6a setup (inference cost)
+
+Both models run through the same transformers generate path with a KV cache, greedy decoding and batch size 1. Prompts are held-out Kannada Wikipedia articles: 50 prompts of 30 words for decoding (256 new tokens each, after 3 warmup runs) and 20 prompts of 200 words for time to first token. Latency per 1,000 words is seconds per token times tokens per word of the generated text. KV cache per 1,000 words comes from the model config and the measured tokens per word. The gate was decided on a Kaggle T4 in fp16 with a 4.0x threshold on all three measures.
+
+| measure (T4, fp16) | original | adapted | ratio |
+|---|---|---|---|
+| decode latency per 1,000 words | 530.8 s | 100.2 s | 5.30x |
+| time to first token, 200-word prompt | 1.322 s | 0.135 s | 9.78x |
+| KV cache per 1,000 words | 1328.6 MB | 227.1 MB | 5.85x |
+| decode time per token | 50.1 ms | 49.8 ms | 1.01x |
+
+The speedup comes from needing fewer tokens, not from faster steps: time per token is the same. The first-token gain is larger than the token ratio because prefill cost grows faster than linearly with prompt length. A report-only run on a Mac (bf16) gave 4.80x, 4.91x and 5.85x. The weights grow 1.9% (3.44 to 3.51 GB) because of the larger vocabulary.
 
 ### Extra zero-shot benchmarks (reported, not gated)
 
@@ -62,7 +77,7 @@ Reading these honestly: IndicCOPA is at chance for both models, so it says nothi
 - A leakage check on English text found a small probability mass on the new Kannada tokens. The figure is in `results/runs.jsonl` (record type `leakage_check`).
 - Embedding rows 167,669 to 167,679 are padding and must be masked at inference.
 - Gate 5 fine-tuning ran in fp16 on T4 GPUs; the earlier zero-shot and gate 4 evaluations ran in bf16 on a Mac.
-- IndicXNLI label meaning (0, 1, 2) was assumed to be entailment, neutral, contradiction and not verified.
+- IndicXNLI label meaning (0, 1, 2) was assumed to be entailment, neutral, contradiction and not verified.\n- Gate 6a is one run on one T4. Its record was recomputed from the run's per-prompt detail file because the screen output was lost (marked `recomputed_from_detail` in the log). The detail file is not in the repository and peak memory was not recorded on the T4.\n- Greedy generations from both models fall into repetition loops, so generated text is not quality evidence. The quality claims rest on gates 4 and 5. Generation quality has not been rated by humans or a judge model.
 
 ## Repository
 
@@ -76,4 +91,4 @@ Model weights and training data are not in the repository.
 
 ## Status
 
-Gates 4 and 5 are done. Next is gate 6: KV cache and speculative decoding on the adapted model, real latency and cost per 1,000 Kannada words (including the larger-vocabulary overhead), a demo and a model release.
+Gates 4, 5 and 6a are done. Next: a demo that uses sampling with a repetition penalty, and a Hugging Face model release. Speculative decoding (6b) is optional and not started.
