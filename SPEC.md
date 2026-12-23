@@ -186,3 +186,19 @@ caveats:
 - the T4 detail file was not saved to the repo
 - one run on one T4, no repeat runs
 - greedy generations of both models fall into repetition loops, so the generated-text token ratio (5.27x) is measured on loops. the prompt-text ratio (5.85x) is not affected. generation quality is not claimed here. the quality claims rest on gates 4 and 5
+
+## english code-switching probe (report only, locked 2026-12-23, before the run)
+
+question: does the adapted model switch into Kannada when it continues English text?
+
+why: an exploratory check on 2026-12-23 used 6 hand-written English prompts, one seed. the original model produced Kannada characters in 0 of 6 outputs at repetition penalty 1.0 and 1.1. the adapted model did in 1 of 6 at penalty 1.0 and 3 of 6 at 1.1. this is only a signal. gate 4 measures likelihood on English text, not sampled text, so it cannot see this.
+
+design:
+- prompts: 100 documents from data/pack/en_heldout_docs.jsonl, ordered by md5 of the text, first 30 words of each as the prompt
+- both models, transformers generate with a kv cache, sampling with the default generation settings (temperature 0.6, top_k 20, top_p 0.95), 120 new tokens, batch size 1, the random seed reset to 0 before every generation
+- two settings per model: repetition penalty 1.0 and 1.1
+- device: the Mac (mps, bf16), one device, one seed
+- the adapted model is loaded from data/kannada_qwen3_1.7b_warmup, whose generation config suppresses the 11 padding rows
+- metric: the share of outputs with at least one Kannada character (U+0C80 to U+0CFF) in the generated text, with a Wilson 95% interval, and the mean number of Kannada characters per output
+- report only, no pass or fail threshold. the result goes into the README limitations whatever it is
+- this does not test other languages, longer generations or other prompt styles
