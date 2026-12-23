@@ -112,3 +112,15 @@ record gate5_arc in results/runs.jsonl. n=2514 after dropping 9 rows (answer not
 ## gate 5 lr sweep result and choice (2026-12-22)
 
 record gate5_xnli_sweep. dev accuracy (all 2490 rows) after 4000 training rows: original 0.685 / 0.693 / 0.694 and adapted 0.723 / 0.732 / 0.732 at lr 1e-4 / 2e-4 / 4e-4. mean of the two models: 0.7042 / 0.7122 / 0.7131. by the locked rule the final lr is 4e-4 (the margin over 2e-4 is 4 examples of the original model, so the choice is close to a tie). no step was skipped in any run. these are dev numbers used only to choose the lr; the gate is decided on forward/test.
+
+## gate 5 result (2026-12-22): PASS
+
+record gate5_xnli_final. same lora recipe for both models (lr 4e-4 chosen on dev, 20000 rows, 625 steps, global batch 32, one seed), forward/test scored once per model.
+
+- forward/test accuracy: original 0.7224, adapted 0.7629 (adapted +4.05 points). accuracy condition (adapted at least original minus 2.0 points): met.
+- mean prompt tokens per test example: original 237.9, adapted 44.8, 5.31x fewer. token condition (at least 5x): met, with a margin that depends on the fixed prompt template.
+- dev accuracy (used for the lr choice only): original 0.7337, adapted 0.7747.
+- fine-tune cost on the same kind of T4: 7918 s for the original and 1441 s for the adapted model (5.5x faster per run); test scoring 361 s against 72 s. tokens per second were about equal (598 against 616), so the saving comes from shorter sequences.
+- the 95% paired bootstrap CI of the accuracy difference is reported but is not part of the decision (from per-example predictions, added separately).
+
+limits: one training seed per model; IndicXNLI is machine translated; the token margin over 5x is small and tied to this template; fp16 on T4 for training and test scoring while earlier gates used bf16 on a mac; the lr was chosen by a near-tie (4 dev examples). continued pretraining of the body (the second gate 4 checkpoint) was not run and was not needed for gates 4 or 5.
