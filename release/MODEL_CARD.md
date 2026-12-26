@@ -41,6 +41,7 @@ All thresholds were locked in SPEC.md before the runs. A miss is reported as a m
 | same ratio, English | 1.0001 (limit 1.02) |
 | IndicXNLI (Kannada) LoRA fine-tune, test accuracy | 76.11% against 72.24% for the original model (n=5010, one seed), 5.31x fewer tokens per example |
 | English text with Kannada characters in sampled output | 0 of 200 prompts (95% upper bound 1.9%); original 0 of 200; the first adapted version 30 of 200 |
+| Kannada prompt continued in another Indic script (Hindi) in sampled output | 9 of 100 prompts (4.8% to 16.2%); original 0 of 100; the first adapted version 5 of 100 |
 
 Inference cost on a Kaggle T4 (fp16, the stage 1 rows; the architecture and shapes are identical, so these costs do not depend on the row values; this exact set of weights was not re-measured):
 
@@ -75,7 +76,7 @@ Tested with transformers 5.27.1 and torch 2.16.0. The default `generation_config
 
 ## Limitations
 
-- Kannada generation quality was not evaluated. Samples are fluent word by word but can be incoherent or factually wrong, and can contain broken characters. No claim of better Kannada generation is made. The evidence is likelihood (bits per byte), token cost, and one fine-tuned classification task.
+- Kannada generation quality was not evaluated, and free-running Kannada has a measured weakness. On 100 held-out Kannada Wikipedia prompts (10 words, 120 new tokens, default sampling), 9 continuations drifted into Hindi script (Devanagari) against 0 for the original model, and 7 contained broken characters in the middle of the text against 0 for the original. The first adapted version drifted 5 of 100; the difference between the two adapted versions is not significant (p=0.22). Likelihood metrics such as bits per byte cannot see this kind of failure. Samples can also be incoherent or factually wrong. No claim of better Kannada generation is made; the evidence is likelihood, token cost, and one fine-tuned classification task.
 - The IndicXNLI data is machine translated, the fine-tune used one seed, and the token reduction margin over the 5x limit is small and tied to the fixed prompt template.
 - The English leak bound covers 200 English Wikipedia prompts with 120 new tokens at one seed. It does not cover other prompt styles or other languages.
 - Only the embedding rows were adapted. The body is unchanged, so this model has no new Kannada knowledge beyond what the new rows can express.
