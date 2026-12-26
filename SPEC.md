@@ -314,3 +314,13 @@ decision: the released model is v2b (rows sha256_16 00042510af2662a1, model file
 gate 6a was not rerun, as planned: the architecture, tokenizer and tensor shapes are identical to v1, so weights size, kv cache per token and prompt token counts are the same, and per-token decode time depends on shapes and not on the values in the rows. the gate 6a numbers were measured with the v1 rows and are reported as such.
 
 limits: one training run and one seed for v2b; one seed for the gate 5 fine-tune; the paired bootstrap interval of the v2b accuracy difference was not computed; the leak rate bound is 1.9% at 95% confidence on 200 english wikipedia prompts and does not cover other prompt styles or other languages; generation quality in kannada is not claimed.
+
+## kannada script drift probe, plan (2026-12-26, report only, locked before running)
+
+trigger: one 30-token sample of the released v2b model continued the prompt "ಕರ್ನಾಟಕದ ರಾಜಧಾನಿ" in gujarati script. no gate covers this, so it is measured and reported, with no pass limit.
+
+- prompts: the first 10 words of kannada wikipedia held-out documents (data/kn_wiki_heldout.jsonl, the same file gate 4 uses), documents with at least 10 words, ordered by md5 of the text, ranks 1 to 100.
+- models: the original Qwen/Qwen3-1.7B at the pinned revision, v1 (data/kannada_qwen3_1.7b_warmup) and v2b (data/kannada_qwen3_1.7b_leakfix_v2b).
+- generation: 120 new tokens, default sampling (temperature 0.6, top_k 20, top_p 0.95), repetition penalty 1.0, torch seed 0 before each generation, mac mps bf16. only the generated continuation is scored, not the prompt.
+- metrics per model: (a) share of outputs with at least 10 characters of another indic script (devanagari, bengali, gurmukhi, gujarati, oriya, tamil, telugu, malayalam, sinhala); (b) share of outputs with at least one replacement character (U+FFFD); (c) mean share of kannada characters among all script letters in the continuation. wilson 95% intervals for (a) and (b).
+- result is reported whatever it is. if v2b drifts more than v1 this is reported as a side effect of the second stage. the model card limitations are updated with the measured numbers.
