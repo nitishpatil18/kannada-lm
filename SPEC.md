@@ -298,3 +298,19 @@ condition 1 (sampled english on the fresh 200 held-out docs, penalty 1.0, limit 
 condition 2 (gate 4 rerun, label after_leakfix_v2b, same thresholds): PASS. kannada wiki ratio 0.7292 (v1 0.7229), kannada web 0.8116 (v1 0.8062), english 1.0001 (v1 1.0018). token reduction 5.59x on wiki and 5.56x on web. the kannada cost of the second stage is about 0.005 to 0.006 in ratio, english is unchanged or slightly better.
 
 limits of this result: one training run and one seed; 0 of 200 bounds the leak rate at about 1.9% at 95% confidence, it does not show zero; the eval is greedy-free sampling with one seed on 120 new tokens, english wikipedia prompts only; the training english data comes from the same wikipedia stream as the eval prompts, but the eval documents were never in any training stage. the outcome is consistent with the earlier reading that the cross-entropy gradient vanishes at low-probability leaking positions, but this was not a controlled test of that cause. the repetition penalty 1.1 result for v2b is report-only and has not been run yet.
+
+## attempt 2 (v2b) verdict (2026-12-26): PASS, v2b becomes the release model
+
+all three locked conditions are met (this is attempt 2 of the english leak fix; attempt 1, v2, missed condition 1 and is reported above).
+
+1. sampled english on the fresh 200 held-out docs, penalty 1.0: v2b 0 of 200 (limit 4 of 200). v1 had 30 of 200 on the same docs.
+2. gate 4 rerun: kannada wiki 0.7292, kannada web 0.8116, english 1.0001 (limits 1.05, 1.05, 1.02).
+3. gate 5 rerun (record gate5_xnli_rerun_v2b, same lora recipe, same seed, forward/test scored once): accuracy 0.7611 against the original 0.7224 (+3.87 points; v1 was 0.7629, so v2b is 0.18 points lower), mean tokens per example 44.8 against 237.9, 5.31x fewer. no step skipped. dev accuracy 0.7687 (v1 0.7747).
+
+report-only: v2b at repetition penalty 1.1 on the same docs, 0 of 200.
+
+decision: the released model is v2b (rows sha256_16 00042510af2662a1, model file sha256_16 49fd929a2f721dec). v1 (rows 6ebf2f634bebf762) stays in the log as the stage 1 result.
+
+gate 6a was not rerun, as planned: the architecture, tokenizer and tensor shapes are identical to v1, so weights size, kv cache per token and prompt token counts are the same, and per-token decode time depends on shapes and not on the values in the rows. the gate 6a numbers were measured with the v1 rows and are reported as such.
+
+limits: one training run and one seed for v2b; one seed for the gate 5 fine-tune; the paired bootstrap interval of the v2b accuracy difference was not computed; the leak rate bound is 1.9% at 95% confidence on 200 english wikipedia prompts and does not cover other prompt styles or other languages; generation quality in kannada is not claimed.
