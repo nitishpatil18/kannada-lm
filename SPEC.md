@@ -343,3 +343,25 @@ post-hoc analysis of the same per-prompt files (not part of the locked plan):
 - words per 120 tokens: original 11.0, v1 43.0, v2b 29.0 on average. an earlier whole-output unique-word comparison (0.88 against 0.51 and 0.60) was confounded by this length difference and is not used. at equal length the unique-word share in the first 8 words (no-drift outputs) is original 0.914, v1 0.874, v2b 0.840, and in the first 12 words 0.814 (n=34), 0.772, 0.745. the small gap is not tested.
 
 reading and limits: free-running kannada from the adapted models drifts into hindi script and sometimes produces invalid byte sequences, which the original does not, even though bits per byte is better for the adapted models. this is a weakness that the likelihood gates cannot see. one seed, 100 prompts from one source, 10 word prompts; the cause is not tested. nothing in this section changes a gate result. the model card limitations are updated with these numbers.
+
+
+## Attempt 3 (v3): Kannada script drift fix, plan locked before training
+
+Disclosed as attempt 3 of the post-stage-1 fixes (attempt 1 = v2, attempt 2 = v2b). The released model stays v2b unless every condition below is met.
+
+Motivation (measured, see the drift probe and the post-hoc script mass diagnostic): v2b continues 9 of 100 held-out Kannada prompts in another indic script (v1 5, original 0), and it puts about 1.7x v1's probability mass on other-indic tokens at Kannada positions (0.0137 vs 0.0079), mostly Devanagari, concentrated at word starts and early positions. The cause is not tested.
+
+Recipe (one change from v2b): stage 2 starts from the v1 rows (sha256_16 6ebf2f634bebf762), 300 steps, lr 3e-4, batch 16 Kannada + 16 English, same data order, same seed, same English penalty (weight 1.0, floor 1e-4 on total new-token mass) as v2b. Added term: on the Kannada sequences, per position, max(0, log p_other - log 1e-3), averaged over positions, weight 1.0, where p_other is the total probability on the tokens of the 9 non-Kannada indic scripts in artifacts/script_token_sets.json (sha256_16 6d5fd735838d4429), computed over the real vocabulary rows. Positions whose true next token is itself in the other-script sets are excluded from this term. Floor 1e-3 and weight 1.0 are fixed here, no sweep. Model name: driftfix_v3, folder data/kannada_qwen3_1.7b_driftfix_v3. Only the 16,000 new rows train, the body stays frozen.
+
+Known limits of the idea: the sets only cover classifiable tokens (bare byte tokens are in no set), the old rows are frozen so the penalty can only act by raising new Kannada token logits, and it pulls against the English penalty through the same 16,000 rows.
+
+Conditions, all required for v3 to replace v2b:
+1. Drift probe on 200 FRESH held-out Kannada prompts (ranks 101 to 300 of the md5-sorted eligible list, indices 100 to 299, same settings as the earlier probe: 10 word prompt, 120 new tokens, temp 0.6, top_k 20, top_p 0.95, repetition penalty 1.0, seed 0 before each generation). v3 must have at most 8 of 200 continuations with 10 or more characters in another indic script, AND at most half of the count v2b has on the same 200 prompts. original, v1 and v2b are rerun on the same 200 prompts and reported.
+2. English leak on 200 NEW held-out English docs (docs 501 to 700 of the pinned held-out order, after the 300 training-time and 200 fresh docs already used), sampled continuations, penalty 1.0, at most 4 of 200 (same rule as before). v2b on the same docs is reported.
+3. Gate 4 rerun: each of the three bits per byte ratios (kannada wiki, kannada web, english) at most 0.01 above v2b (0.7292, 0.8116, 1.0001) and within the original limits (1.05, 1.05, 1.02).
+4. Gate 5 rerun with the same recipe (IndicXNLI LoRA, lr 4e-4, 20000 rows, 625 steps, global batch 32, seed 20261222): test accuracy at least the original's 72.24 and at most 1.0 point below v2b's 76.11 (so at least 75.11).
+Not rerun: gate 6a (same shapes and tokenizer, the same limits as for v2b apply and are stated).
+
+Report only: rerun of the script mass diagnostic on v3, drift probe on ranks 1 to 100 for comparison with the earlier numbers, unicode replacement character counts.
+
+If any condition is missed: v2b stays released, v3 is reported as a miss with the numbers, and no attempt 4 starts without its own locked plan. If all hold: v3 is uploaded as a new revision of the same Hugging Face repo only after the user says so in chat, and the card and README are updated.
