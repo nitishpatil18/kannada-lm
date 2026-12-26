@@ -24,6 +24,7 @@ ap.add_argument("--src", required=True)
 ap.add_argument("--label", required=True)
 ap.add_argument("--hub", action="store_true", help="load src from the hub at the pinned revision")
 ap.add_argument("--n", type=int, default=100)
+ap.add_argument("--start", type=int, default=0, help="offset into the md5-sorted eligible list")
 ap.add_argument("--new-tokens", type=int, default=120)
 ap.add_argument("--docs", default="data/kn_wiki_heldout.jsonl")
 ap.add_argument("--log", action="store_true")
@@ -63,7 +64,7 @@ for line in open(args.docs, encoding="utf-8"):
         docs.append(d["text"])
 elig = [t for t in docs if len(t.split()) >= 10]
 elig.sort(key=lambda t: hashlib.md5(t.encode("utf-8")).hexdigest())
-prompts = [" ".join(t.split()[:10]) for t in elig[: args.n]]
+prompts = [" ".join(t.split()[:10]) for t in elig[args.start : args.start + args.n]]
 print(f"{len(docs)} docs, {len(elig)} eligible, {len(prompts)} prompts", flush=True)
 
 kw = {"revision": REV} if args.hub else {}
@@ -104,7 +105,7 @@ if not args.hub:
     sha = hashlib.sha256(open(args.src + "/model.safetensors", "rb").read()).hexdigest()[:16]
 rec = {"type": "kannada_drift_probe", "label": args.label, "src": args.src, "hub_revision": REV if args.hub else None,
        "model_sha256_16": sha, "device": dev, "dtype": "bf16", "torch": torch.__version__,
-       "n_prompts": n, "prompt_words": 10, "new_tokens": args.new_tokens, "docs": args.docs,
+       "n_prompts": n, "start": args.start, "prompt_words": 10, "new_tokens": args.new_tokens, "docs": args.docs,
        "gen_config": {"do_sample": True, "temperature": 0.6, "top_k": 20, "top_p": 0.95, "repetition_penalty": 1.0},
        "results": res}
 if args.log:
