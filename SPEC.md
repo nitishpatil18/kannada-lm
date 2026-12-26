@@ -324,3 +324,22 @@ trigger: one 30-token sample of the released v2b model continued the prompt "ಕ
 - generation: 120 new tokens, default sampling (temperature 0.6, top_k 20, top_p 0.95), repetition penalty 1.0, torch seed 0 before each generation, mac mps bf16. only the generated continuation is scored, not the prompt.
 - metrics per model: (a) share of outputs with at least 10 characters of another indic script (devanagari, bengali, gurmukhi, gujarati, oriya, tamil, telugu, malayalam, sinhala); (b) share of outputs with at least one replacement character (U+FFFD); (c) mean share of kannada characters among all script letters in the continuation. wilson 95% intervals for (a) and (b).
 - result is reported whatever it is. if v2b drifts more than v1 this is reported as a side effect of the second stage. the model card limitations are updated with the measured numbers.
+
+## kannada script drift probe, result (2026-12-26, report only)
+
+records kannada_drift_probe (labels original, v1, v2b), per-prompt files results/kannada_drift_<label>.json, script src/kn_drift_probe.py. 100 held-out kannada wikipedia prompts of 10 words, 120 new tokens, default sampling, repetition penalty 1.0, seed 0 before each generation, mac mps bf16, same prompts for all three models. plan locked before running (see above).
+
+| | other indic script in 10+ characters | continuations with U+FFFD | mean kannada share of letters |
+|---|---|---|---|
+| original | 0 of 100 (0 to 3.7%) | 45 | 99.9% |
+| v1 | 5 of 100 (2.2% to 11.2%) | 17 | 92.4% |
+| v2b (released) | 9 of 100 (4.8% to 16.2%) | 26 | 85.4% |
+
+post-hoc analysis of the same per-prompt files (not part of the locked plan):
+- paired on the same prompts, drift in v2b only 5, in v1 only 1, in both 4, exact two-sided sign test p=0.219. v2b and v1 cannot be distinguished. no prompt that drifts in the original exists (0 of 100).
+- all other-script characters are devanagari (v1 482, v2b 867 characters). no gujarati in these 100 continuations; the single gujarati continuation seen earlier was an outlier.
+- continuations whose first script letter is devanagari: v1 4 of 100, v2b 7 of 100, original 0.
+- the raw U+FFFD counts are confounded by the 120 token limit cutting a character at the end, which the original (about 11 tokens per word) suffers most. counting only U+FFFD that is not the final character: original 0, v1 6, v2b 7 of 100. this one is a real defect of the adapted models.
+- words per 120 tokens: original 11.0, v1 43.0, v2b 29.0 on average. an earlier whole-output unique-word comparison (0.88 against 0.51 and 0.60) was confounded by this length difference and is not used. at equal length the unique-word share in the first 8 words (no-drift outputs) is original 0.914, v1 0.874, v2b 0.840, and in the first 12 words 0.814 (n=34), 0.772, 0.745. the small gap is not tested.
+
+reading and limits: free-running kannada from the adapted models drifts into hindi script and sometimes produces invalid byte sequences, which the original does not, even though bits per byte is better for the adapted models. this is a weakness that the likelihood gates cannot see. one seed, 100 prompts from one source, 10 word prompts; the cause is not tested. nothing in this section changes a gate result. the model card limitations are updated with these numbers.
