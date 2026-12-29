@@ -25,8 +25,8 @@ Code, locked specification, every run log and every number below: https://github
 - tokenizer: 16,000 Kannada tokens added to the Qwen3 vocabulary (tokenizer.json sha256_16 `64ae2e7f0748c442`). Real vocabulary 167,669 rows. The embedding matrix has 167,680 rows; the last 11 are padding and are suppressed in `generation_config.json`.
 - weights: the 16,000 new rows are trained in two stages with the body frozen. The output head is tied to the embeddings, so the rows serve both input and output.
   - stage 1: 1,190 steps, lr 3e-3, about 39M tokens (38,080 sequences of 1,024 tokens, 10% of them English Wikipedia)
-  - stage 2 (English leak fix, below): 300 steps, lr 3e-4, 16 Kannada replay plus 16 English sequences per batch, plus a penalty on probability mass sent to Kannada tokens at English positions
-- model file sha256_16 `49fd929a2f721dec`
+  - stage 2 (leak and drift fixes, below): 300 steps, lr 3e-4, 16 Kannada plus 16 English sequences per batch, with two penalties: one on probability mass sent to the new Kannada tokens at English positions, and one on probability mass sent to tokens of other Indic scripts at Kannada positions
+- model file sha256_16 `c6d71f83c2d9236b`
 - training data: Kannada Wikipedia and Kannada web text (25,561 and 5,378 training documents, 35.1M tokens with the extended tokenizer) and English Wikipedia (2,600 documents, 12.1M tokens). Exact sources and revisions are in results/runs.jsonl.
 
 ## Results
@@ -36,12 +36,12 @@ All thresholds were locked in SPEC.md before the runs. A miss is reported as a m
 | check | result |
 |---|---|
 | Kannada tokens per text, wiki / web | 5.59x / 5.56x fewer than the original tokenizer |
-| bits per byte ratio (adapted over original, lower is better), Kannada wiki | 0.7292 (limit 1.05) |
-| same ratio, Kannada web | 0.8116 (limit 1.05) |
+| bits per byte ratio (adapted over original, lower is better), Kannada wiki | 0.7341 (limit 1.05) |
+| same ratio, Kannada web | 0.8150 (limit 1.05) |
 | same ratio, English | 1.0001 (limit 1.02) |
-| IndicXNLI (Kannada) LoRA fine-tune, test accuracy | 76.11% against 72.24% for the original model (n=5010, one seed), 5.31x fewer tokens per example |
-| English text with Kannada characters in sampled output | 0 of 200 prompts (95% upper bound 1.9%); original 0 of 200; the first adapted version 30 of 200 |
-| Kannada prompt continued in another Indic script (Hindi) in sampled output | 9 of 100 prompts (4.8% to 16.2%); original 0 of 100; the first adapted version 5 of 100 |
+| IndicXNLI (Kannada) LoRA fine-tune, test accuracy | 75.83% against 72.24% for the original model (n=5010, one seed; the previous adapted version scored 76.11%), 5.31x fewer tokens per example |
+| English text with Kannada characters in sampled output | 0 of 200 prompts (95% upper bound 1.9%) on 200 held-out English documents; on an earlier set of 200 the original had 0 and the first adapted version 30 |
+| Kannada prompt continued in another Indic script in sampled output | 1 of 200 fresh prompts (0.1% to 2.8%) and 4 of 100 earlier prompts (1.6% to 9.8%); on the earlier prompts the original had 0, the first adapted version 5 and the previous one 9; the previous version had 15 of 200 on the fresh prompts |
 
 Inference cost on a Kaggle T4 (fp16, the stage 1 rows; the architecture and shapes are identical, so these costs do not depend on the row values; this exact set of weights was not re-measured):
 
@@ -56,6 +56,10 @@ The T4 numbers were recomputed from the run's per-prompt detail file because the
 ## The English code-switching problem and its fix
 
 After stage 1 the model sometimes inserted Kannada into English continuations (30 of 200 fresh English Wikipedia prompts, default sampling); the original model never did. Bits per byte on English could not see this, because it measures likelihood and not sampled text. A first fix attempt (plain cross-entropy replay) cut it to 17 of 200 and missed its locked limit of 4. A second attempt added a penalty on the total probability of the new tokens at English positions and met all three locked conditions: 0 of 200 on a fresh evaluation set, gate 4 rerun, and the IndicXNLI rerun. Both attempts are reported in the repository.
+
+## The Hindi script drift and its fix
+
+The version that fixed the English leak had a different weakness. When a Kannada prompt was continued with sampling, it drifted into Hindi script (Devanagari) in 9 of 100 prompts, against 5 of 100 for the first adapted version and 0 of 100 for the original. A probe of the probability mass on other-script tokens showed the mass was larger than in the first version, mostly on tokens that start a word, and concentrated in the first positions of a continuation. The cause of the drift itself was not tested. This version is a third attempt, locked in SPEC.md before training: stage 2 from the same stage 1 rows with the same recipe, plus one extra penalty on the probability mass of other-Indic-script tokens at Kannada positions. All four locked conditions were met: 1 of 200 drifting continuations on 200 fresh prompts (limit 8, and at most half of the previous version, which had 15), 0 of 200 English leaks on 200 new English documents, bits per byte ratios within 0.01 of the previous version, and IndicXNLI accuracy of 75.83% (limit 75.11%). The drift is reduced, not gone; see Limitations.
 
 ## Use
 
@@ -72,11 +76,11 @@ out = model.generate(**ids, max_new_tokens=60)
 print(tok.decode(out[0], skip_special_tokens=True))
 ```
 
-Tested with transformers 5.27.1 and torch 2.16.0. The default `generation_config.json` samples (temperature 0.6, top_k 20, top_p 0.95) and suppresses the padding rows. The English leak test was run at repetition penalty 1.0 and 1.1 only.
+Tested with transformers 5.27.1 and torch 2.16.0. The default `generation_config.json` samples (temperature 0.6, top_k 20, top_p 0.95) and suppresses the padding rows. The English leak test of this version was run at repetition penalty 1.0 only (the previous version was also tested at 1.1).
 
 ## Limitations
 
-- Kannada generation quality was not evaluated, and free-running Kannada has a measured weakness. On 100 held-out Kannada Wikipedia prompts (10 words, 120 new tokens, default sampling), 9 continuations drifted into Hindi script (Devanagari) against 0 for the original model, and 7 contained broken characters in the middle of the text against 0 for the original. The first adapted version drifted 5 of 100; the difference between the two adapted versions is not significant (p=0.22). Likelihood metrics such as bits per byte cannot see this kind of failure. Samples can also be incoherent or factually wrong. No claim of better Kannada generation is made; the evidence is likelihood, token cost, and one fine-tuned classification task.
+- Kannada generation quality was not evaluated, and free-running Kannada has measured weaknesses. (1) Drift into other scripts: on 200 fresh held-out Kannada Wikipedia prompts (10 words, 120 new tokens, default sampling) 1 continuation drifted into another Indic script (10 or more characters) and on 100 earlier prompts 4 did, 5 of 300 together (1.7%). The original model had 0 of 100 on the earlier prompts and was not run on the fresh 200. The probability mass on other-script tokens is lowest after the first few tokens and still highest in the first ten positions of a continuation, and a greedy continuation of a two-word prompt was still in Gujarati script. (2) Broken characters: 13 of 300 continuations (4.3%) contained a replacement character that was not the last character, against 0 of 100 for the original on the earlier prompts (the previous adapted version had 20 of 300). (3) Repetition loops are visible in samples and were not measured. Likelihood metrics such as bits per byte cannot see these failures. Samples can also be incoherent or factually wrong. No claim of better Kannada generation is made; the evidence is likelihood, token cost, and one fine-tuned classification task.
 - The IndicXNLI data is machine translated, the fine-tune used one seed, and the token reduction margin over the 5x limit is small and tied to the fixed prompt template.
 - The English leak bound covers 200 English Wikipedia prompts with 120 new tokens at one seed. It does not cover other prompt styles or other languages.
 - Only the embedding rows were adapted. The body is unchanged, so this model has no new Kannada knowledge beyond what the new rows can express.
