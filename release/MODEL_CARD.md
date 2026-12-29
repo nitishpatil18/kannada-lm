@@ -20,6 +20,8 @@ This is a research artifact, not a finished Kannada assistant. Kannada generatio
 
 Code, locked specification, every run log and every number below: https://github.com/nitishpatil18/kannada-lm (SPEC.md, results/runs.jsonl).
 
+Demo (token counter in the browser, generation is not hosted): https://huggingface.co/spaces/nitishpatil18/kannada-lm-demo
+
 ## What changed
 
 - tokenizer: 16,000 Kannada tokens added to the Qwen3 vocabulary (tokenizer.json sha256_16 `64ae2e7f0748c442`). Real vocabulary 167,669 rows. The embedding matrix has 167,680 rows; the last 11 are padding and are suppressed in `generation_config.json`.
