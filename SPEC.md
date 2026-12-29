@@ -365,3 +365,17 @@ Not rerun: gate 6a (same shapes and tokenizer, the same limits as for v2b apply 
 Report only: rerun of the script mass diagnostic on v3, drift probe on ranks 1 to 100 for comparison with the earlier numbers, unicode replacement character counts.
 
 If any condition is missed: v2b stays released, v3 is reported as a miss with the numbers, and no attempt 4 starts without its own locked plan. If all hold: v3 is uploaded as a new revision of the same Hugging Face repo only after the user says so in chat, and the card and README are updated.
+
+
+## Attempt 3 (v3) verdict: PASS, v3 becomes the release model (upload needs the user's go-ahead)
+
+All four conditions locked above are met. Model: driftfix_v3, new rows sha256_16 b52e5ca11a0c093f, model file sha256_16 c6d71f83c2d9236b, trained 300 steps in 92.6 min on 2x T4 with no skipped steps.
+
+1. Drift probe, 200 fresh Kannada prompts (ranks 101 to 300): v3 1 of 200 (95% CI 0.1% to 2.8%), v2b 15 of 200 (4.6% to 12.0%). Limit was at most 8 and at most half of v2b's count. PASS. Mean Kannada share of letters 0.960 (v2b 0.892).
+2. English leak, 200 new held-out English docs (docs 501 to 700), penalty 1.0: v3 0 of 200 (95% upper bound 1.9%), limit at most 4. PASS.
+3. Gate 4 rerun (label after_driftfix_v3): kannada wiki 0.7341, web 0.8150, english 1.0001, against v2b 0.7292, 0.8116, 1.0001 and limits v2b + 0.01. PASS. Token reduction 5.59x wiki, 5.56x web. Cost of the fix versus v2b: +0.0049 wiki, +0.0034 web, english unchanged.
+4. Gate 5 rerun (same recipe, Kaggle Version #6): test accuracy 75.83% (dev 76.95%) against original 72.24%, v1 76.29%, v2b 76.11%. Limits were at least 72.24 and at least 75.11. PASS. Token reduction 5.31x, LoRA training 1450 s. v3 is 0.28 points below v2b, within the noise of a 5010 row test set (no bootstrap CI computed).
+
+Report only (not gates): drift probe on ranks 1 to 100: v3 4 of 100 (CI 1.6% to 9.8%), v2b 9, v1 5, original 0. The two prompt sets differ more than hoped (4% vs 0.5% for v3). Pooled over all 300 prompts (post-hoc) v3 is 5 of 300 and v2b 24 of 300. Script mass diagnostic on ranks 1 to 100 (post-hoc, lower bounds): mean other-indic mass at Kannada positions v3 0.0016, v2b 0.0137, v1 0.0079; at the first position 0.0102, 0.0401, 0.019; after position 10 0.0007, 0.0107, 0.0061; documents with any position above 0.20: 5, 19, 13 of 100. Kannada-token mass at the first position 0.838 (v2b 0.717, v1 0.847).
+
+Residual and limits: v3 does not reach the original's 0 drift. The first ten positions after a short opening still carry about 0.01 other-indic mass, and one greedy continuation of the two word prompt "ಕರ್ನಾಟಕದ ರಾಜಧಾನಿ" was still in Gujarati script. The reason (training sequences are 1024 token chunks, so positions right after a short opening are rare) is a guess, not tested. Repetition loops appear in samples of v2b and v3 and are not measured here. Not run yet: original and v1 on the 200 fresh Kannada prompts and v2b on the 200 new English docs (reported only, to be appended). Gate 6a not re-measured (same shapes and tokenizer, stage 1 numbers apply, as for v2b).
