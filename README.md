@@ -6,6 +6,8 @@ This project tests that on Qwen3-1.7B by adapting the tokenizer, training only t
 
 Released model (v3): https://huggingface.co/nitishpatil18/kannada-qwen3-1.7b (weights revision `8d937b6004a3e615588df080fe3da3ec9f524813`, Apache-2.0). The previous release, v2b, stays available at revision `829f1e3e3a8260b7f4867767c5969b77954edca2`.
 
+Live demo (token counter, runs in your browser): https://huggingface.co/spaces/nitishpatil18/kannada-lm-demo
+
 ## Headline results
 
 | what | result |
@@ -46,7 +48,7 @@ The base model is pinned to revision `70d244cc86ccca08cf5af4e1e306ecf908b1ad5e` 
 | v2b | does a second stage with a penalty term remove the English leak? | at most 4 of 200 fresh English outputs contain Kannada, gate 4 and gate 5 pass again with the same thresholds | PASS (0 of 200; gate 4 0.729, 0.812, 1.0001; gate 5 +3.87 points, 5.31x), previous release |
 | v3 | does a third attempt with a script-drift penalty cut the drift without bringing back the English leak or hurting gates 4 and 5? | all four conditions locked in SPEC.md | PASS (drift 1 of 200 against 15 for v2b; English leak 0 of 200; gate 4 0.734, 0.815, 1.0001; gate 5 +3.59 points, 5.31x), released |
 | 6b | speculative decoding | to be locked before running | not started |
-| 6c | model release and demo | no threshold | model released (v3, revision `8d937b6004a3e615588df080fe3da3ec9f524813`), demo not started |
+| 6c | model release and demo | no threshold | model released (v3, revision `8d937b6004a3e615588df080fe3da3ec9f524813`), demo live (token counter Space; generation runs locally with `demo/app.py`) |
 
 ### Gate 5 setup
 
@@ -123,9 +125,11 @@ What is left: on the 100 earlier prompts v3 drifted in 4 (1.6% to 9.8%; v2b 9, v
 - `results/`: per-example predictions for the benchmarks
 - `artifacts/tokenizer_kn16k.json`: the extended tokenizer
 - `src/`: scripts for corpus building, tokenizer extension, embedding warmup, gate 4 evaluation, export, leakage check, zero-shot benchmarks, the gate 5 fine-tune and bootstrap, the script drift probe and diagnostic, and the v2b and v3 trainers
+- `demo_static/`: the token counter page published as a static Hugging Face Space
+- `demo/`: a local Gradio app with the token counter and a generation tab (`python demo/app.py`)
 
 Model weights are on Hugging Face (link at the top). Training data is not in the repository.
 
 ## Status
 
-Gates 4, 5 and 6a are done. The English leak is fixed and most of the script drift is gone in the released model (v3, attempt 3), which is on Hugging Face. Open: free-running Kannada still drifts into another script on a small share of prompts (5 of 300 in a post hoc pooling) and shows broken characters mid-text (13 of 300), and the demo is not built yet. Speculative decoding (6b) is optional and not started.
+Gates 4, 5 and 6a are done. The English leak is fixed and most of the script drift is gone in the released model (v3, attempt 3), which is on Hugging Face. Open: free-running Kannada still drifts into another script on a small share of prompts (5 of 300 in a post hoc pooling) and shows broken characters mid-text (13 of 300), and the public demo shows token counts only: generation is not hosted, because Gradio hosting on free CPU now needs a paid Hugging Face plan, so it runs locally. Speculative decoding (6b) is optional and not started.
